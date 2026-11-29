@@ -38,6 +38,17 @@ h3{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:var(
 .subtabs button[aria-pressed="true"]{background:var(--sage);border-color:var(--sage);color:#fff}
 nav.tabs .div{flex:0 0 1px;background:#cdbfae;margin:6px 4px}
 details>summary{min-height:32px}
+.pitem{border-bottom:1px solid var(--line)}
+.pitem:last-child{border-bottom:0}
+.pitem>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 0 6px;min-height:48px}
+.pitem>summary::-webkit-details-marker{display:none}
+.pitem .nm{font-weight:600}
+.pitem .chev{display:inline-block;width:16px;color:var(--ink2);transition:transform .15s}
+.pitem[open] .chev{transform:rotate(90deg)}
+.pitem .sub{font-size:13px;color:var(--ink2)}
+.pitem .bar{grid-column:1/-1;height:8px;margin:4px 0 0}
+.pitem .body{padding:4px 0 var(--s3) 16px}
+.status.sm{font-size:12px;padding:2px 10px}
 .lead{color:var(--ink2);margin:0;max-width:62ch}
 .badges{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
 .pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;background:#efe6d8;color:var(--ink)}
@@ -94,7 +105,8 @@ ul.tight li{margin-bottom:var(--s2)}
 .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s4)}
 .c-demeter,.c-biodyvin{display:none}
 body[data-label="demeter"] .c-demeter,body[data-label="biodyvin"] .c-biodyvin,body.all .c-demeter,body.all .c-biodyvin{display:list-item}
-footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14px;color:var(--ink2)}
+footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:12px;line-height:1.45;color:var(--ink2)}
+footer p{margin:0 0 var(--s2)}
 @media (max-width:560px){.row8{grid-template-columns:1fr 1fr}.card{padding:var(--s4)}}
 </style>
 </head>
@@ -481,7 +493,7 @@ var SOURCES = [
 
 var TABS = [
   ["cuivre","Cuivre par parcelle"],["sulfitage","Sulfitage"],["assemblage","Assemblage"],["croix","Croix de Saint-André"],
-  ["mout","Densité et alcool"],["collage","Collage"],["limites","Limites par label"]
+  ["mout","Densité et alcool"],["collage","Collage"],["limites","Limites et sources"]
 ];
 var LABELS = {bio:"Bio UE", demeter:"Demeter", biodyvin:"Biodyvin"};
 
@@ -518,7 +530,7 @@ function saveData(){ store.set("chai_cuivre", JSON.stringify({parcelles: DATA.pa
 /* ===== Navigation et label ===== */
 function buildTabs(){
   var h = "";
-  TABS.forEach(function(t,i){ h += '<a href="#'+t[0]+'" data-t="'+t[0]+'">'+t[1]+'</a>'; if(i===0) h += '<span class="div" aria-hidden="true"></span>'; });
+  TABS.forEach(function(t,i){ h += '<a href="#'+t[0]+'" data-t="'+t[0]+'">'+t[1]+'</a>'; if(i===0 || i===TABS.length-2) h += '<span class="div" aria-hidden="true"></span>'; });
   $("tabs").innerHTML = h;
 }
 function route(){
@@ -722,29 +734,28 @@ function renderCuivre(){
   }
   $("cu_parlist").innerHTML = pl;
   if(!DATA.parcelles.length){ $("cu_list").innerHTML = '<div class="card"><p class="mut" style="margin:0">Aucune parcelle pour le moment. Ajoute-en une dans l\'onglet Parcelles, puis saisis tes applications de cuivre.</p></div>'; return; }
-  var h = "";
+  var h = '<div class="card" style="padding-top:var(--s3);padding-bottom:var(--s3)">';
   DATA.parcelles.forEach(function(p){
     var s = cuSummary(p, year, LABEL);
     var labelPct = Math.max(0, Math.min(100, 100*s.cum7/s.capLabel));
-    h += '<div class="card parc"><div class="head"><div><h3>'+esc(p.nom)+'</h3>'+(p.ha ? '<p class="note" style="margin:0">'+fmt(p.ha,2)+' ha</p>' : '')+'</div>'+
-      '<span class="status '+s.status+'">'+esc(s.word)+'</span></div>';
-    h += '<div class="grid" style="margin-top:12px"><div><p class="note" style="margin:0">Année '+year+'</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+kg(s.annual)+' kg/ha</p></div>'+
-      '<div><p class="note" style="margin:0">7 ans jusqu\'en '+year+'</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+kg(s.cum7)+' kg/ha</p></div>'+
-      '<div><p class="note" style="margin:0">Reste sur 7 ans</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+(s.left7 >= 0 ? kg(s.left7)+' kg/ha' : 'dépassé de '+kg(-s.left7)+' kg/ha')+'</p></div></div>';
-    h += '<div class="bar" role="img" aria-label="Cumul sur 7 ans : '+kg(s.cum7)+' kg sur '+kg(s.capLabel)+' kg"><i class="'+s.status+'" style="width:'+labelPct.toFixed(0)+'%"></i></div>';
-    h += '<p class="note" style="margin:0">Plafond '+LABELS[LABEL]+' : '+kg(s.capLabel)+' kg/ha sur 7 ans'+(LABEL==="demeter" ? ' (3 kg/ha/an en moyenne ; la limite légale reste 28 kg)' : '')+'.'+(s.strict ? ' Un produit Spe1 a été utilisé cette année : reste cette année '+(s.leftYear >= 0 ? kg(s.leftYear)+' kg/ha' : 'dépassé de '+kg(-s.leftYear)+' kg/ha')+' (plafond strict 4 kg/ha/an).' : '')+'</p>';
-    if(s.appWarn) h += '<p class="note" style="margin:8px 0 0"><strong>Demeter :</strong> une application dépasse 500 g/ha, valeur préférentielle maximale par pulvérisation.</p>';
     var list = (p.applis || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+    h += '<details class="pitem" data-p="'+esc(p.id)+'"'+(openPar[p.id] ? ' open' : '')+'><summary>'+
+      '<span><span class="chev" aria-hidden="true">&#9656;</span><span class="nm">'+esc(p.nom)+'</span>'+(p.ha ? ' <span class="sub">'+fmt(p.ha,2)+' ha</span>' : '')+'<br><span class="sub">'+year+' : '+kg(s.annual)+' kg/ha &middot; 7 ans : '+kg(s.cum7)+' sur '+kg(s.capLabel)+'</span></span>'+
+      '<span class="status sm '+s.status+'">'+esc(s.word)+'</span>'+
+      '<div class="bar" role="img" aria-label="Cumul sur 7 ans : '+kg(s.cum7)+' kg sur '+kg(s.capLabel)+' kg"><i class="'+s.status+'" style="width:'+labelPct.toFixed(0)+'%"></i></div></summary><div class="body">';
+    h += '<p class="note" style="margin:0">Reste sur 7 ans : '+(s.left7 >= 0 ? kg(s.left7)+' kg/ha' : 'dépassé de '+kg(-s.left7)+' kg/ha')+'. Plafond '+LABELS[LABEL]+' : '+kg(s.capLabel)+' kg/ha sur 7 ans'+(LABEL==="demeter" ? ' (3 kg/ha/an en moyenne ; la limite légale reste 28 kg)' : '')+'.'+(s.strict ? ' Produit Spe1 utilisé cette année : reste '+(s.leftYear >= 0 ? kg(s.leftYear)+' kg/ha' : 'dépassé de '+kg(-s.leftYear)+' kg/ha')+' (plafond strict 4 kg/ha/an).' : '')+'</p>';
+    if(s.appWarn) h += '<p class="note" style="margin:8px 0 0"><strong>Demeter :</strong> une application dépasse 500 g/ha, valeur préférentielle maximale par pulvérisation.</p>';
     if(list.length){
-      h += '<details data-p="'+esc(p.id)+'"'+(openPar[p.id] ? ' open' : '')+' style="margin-top:12px"><summary class="note" style="cursor:pointer">Voir les '+list.length+' ligne'+(list.length>1?'s':'')+'</summary><div class="tablewrap"><table><tr><th>Date</th><th>Spécialité</th><th class="num">g Cu/ha</th><th>Strict</th><th></th></tr>';
+      h += '<div class="tablewrap" style="margin-top:8px"><table><tr><th>Date</th><th>Spécialité</th><th class="num">g Cu/ha</th><th>Strict</th><th></th></tr>';
       list.forEach(function(e){
         h += '<tr><td>'+esc(e.annuel ? e.date.slice(0,4)+" (total)" : e.date.split("-").reverse().join("/"))+'</td><td>'+esc(e.produit||"")+'</td><td class="num">'+fmt(e.gha,0)+'</td><td>'+(e.strict?"Spe1":"")+'</td>'+
           '<td><button type="button" class="btn ghost small" data-act="dela" data-p="'+esc(p.id)+'" data-a="'+esc(e.id)+'" aria-label="Supprimer cette ligne">Supprimer</button></td></tr>';
       });
-      h += '</table></div></details>';
-    }
-    h += '</div>';
+      h += '</table></div>';
+    } else h += '<p class="note" style="margin:8px 0 0">Aucune application saisie.</p>';
+    h += '</div></details>';
   });
+  h += '</div>';
   $("cu_list").innerHTML = h;
 }
 function findPar(id){ for(var i=0;i<DATA.parcelles.length;i++){ if(DATA.parcelles[i].id===id) return DATA.parcelles[i]; } return null; }
