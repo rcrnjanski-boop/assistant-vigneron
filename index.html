@@ -168,7 +168,7 @@ footer p{margin:0 0 var(--s2)}
         <select id="ac_unit"><option value="h2so4" selected>g/L en acide sulfurique (H2SO4)</option><option value="tart">g/L en acide tartrique</option><option value="meq">meq/L</option></select></div>
       <div><label for="ac_now">Acidité totale actuelle</label><input type="text" inputmode="decimal" id="ac_now" value="3,5"></div>
       <div><label for="ac_target">Acidité totale visée</label><input type="text" inputmode="decimal" id="ac_target" value="4"></div>
-      <div><label for="ac_acid">Acide utilisé<span class="hint">Seuls deux acides figurent sur la liste bio</span></label>
+      <div><label for="ac_acid">Acide utilisé<span class="hint">Le malique n'est pas autorisé en bio UE</span></label>
         <select id="ac_acid"><option value="tart" selected>Acide tartrique L(+) (2 fonctions acides)</option><option value="lact">Acide lactique (1 fonction acide)</option></select></div>
       <div><label for="ac_titre">Titre du produit (%)<span class="hint">Poudre tartrique : 100. Lactique liquide : souvent 80, lis ton étiquette.</span></label><input type="text" inputmode="decimal" id="ac_titre" value="100"></div>
     </div>
@@ -179,6 +179,7 @@ footer p{margin:0 0 var(--s2)}
     <ul class="tight">
       <li>1 g/L en H2SO4 vaut 1,53 g/L en acide tartrique, et 20,4 meq/L. Confondre les deux revient à ajouter 53 % d'acide en trop ou en moins.</li>
       <li>Un meq/L demande 75 mg/L d'acide tartrique mais 90 mg/L d'acide lactique : à acidité égale, il faut plus de lactique.</li>
+      <li>L'acide L-malique n'est pas autorisé en bio européen (ni l'acidification par électromembrane) : il n'est donc pas proposé ici.</li>
       <li>1 g/L = 100 g/hL. Une dose de 1,5 g/L est donc de 150 g/hL.</li>
       <li>Ce calcul porte sur l'acidité totale. L'effet sur le pH dépend du vin (tartrate de potassium, tampon) : fais un essai sur un petit volume avant d'ajouter à la cuve.</li>
     </ul>
@@ -285,7 +286,7 @@ footer p{margin:0 0 var(--s2)}
 
 <section class="panel" id="p-croix" aria-labelledby="h-croix">
   <div class="card">
-    <h2 id="h-croix">Croix de Saint-André</h2>
+    <h2 id="h-croix">Produit en croix</h2>
     <p class="note">Mélange de deux liquides pour viser un titre (alcool, SO2, sucres, une concentration quelconque). Pour diluer, mets 0 pour l'eau.</p>
     <div class="grid">
       <div><label for="c_a">Titre du liquide A</label><input type="text" inputmode="decimal" id="c_a" value="96"></div>
@@ -521,13 +522,14 @@ var SOURCES = [
   {t:"Biodyvin, cahier des charges (mise à jour du 26 novembre 2024)", u:"https://www.biodyvin.com/medias/cVS61pAqjF7g/files/Cahier%20des%20charges%20Biodyvin%20-%20MAJ%2026%20novembre%202024%20-%20Formulaire%20Candidature%20&%20Intranet.pdf"},
   {t:"Vignevin et partenaires, note sur le statut du cuivre en vigne en France (27 mai 2026)", u:"https://www.vignevin.com/wp-content/uploads/2026/05/Note_synthese_cuivre_27_mai_2026_VF.pdf"},
   {t:"Chambres d'agriculture Auvergne-Rhône-Alpes, protection du vignoble bio : cuivre et mildiou (mention Spe1)", u:"https://extranet-savoie-mont-blanc.chambres-agriculture.fr/fileadmin/user_upload/National/FAL_commun/publications/Auvergne-Rhone-Alpes/ProtectionVignobleAB_cuivreContreMildiou.pdf"},
+  {t:"IFV (Vignevin), pratiques œnologiques : acidification, réglementation (plafond 4 g/L, produits autorisés en bio)", u:"https://www.vignevin.com/pratiques-oeno/index.php?etape=3&operation=7&onglet=R%C3%A9glement"},
   {t:"OIV, table de conversion des moûts (densité, sucres, alcool probable)", u:"https://www.oiv.int/node/1967"},
   {t:"INAO, liste des intrants œnologiques bio 2026", u:"https://www.inao.gouv.fr/sites/default/files/2026-07/Liste%20des%20intrats%20Oeno%20UAB_2026.pdf"}
 ];
 
 var TABS = [
-  ["cuivre","Cuivre par parcelle"],["sulfitage","Sulfitage"],["acid","Acidification"],["assemblage","Assemblage"],["croix","Croix de Saint-André"],
-  ["mout","Densité et alcool"],["collage","Collage"],["limites","Limites et sources"]
+  ["cuivre","Cuivre par parcelle"],["sulfitage","Sulfitage"],["acid","Acidification"],["assemblage","Assemblage"],
+  ["mout","Densité et alcool"],["collage","Collage"],["croix","Produit en croix"],["limites","Limites et sources"]
 ];
 var LABELS = {bio:"Bio UE", demeter:"Demeter", biodyvin:"Biodyvin"};
 
@@ -646,13 +648,17 @@ function calcAcid(){
     '<p>Soit '+fmt(r.prodG/(vol/100),0)+' g/hL de produit à '+fmt(titre,0)+' %, et '+fmt(r.gPerL,2)+' g/L d\'acide pur ('+name+').</p>'+
     '<p class="note">Écart d\'acidité : '+fmt(dm,1)+' meq/L, soit '+fmt(meqToUnit(dm,"h2so4"),2)+' g/L en H2SO4 ou '+fmt(meqToUnit(dm,"tart"),2)+' g/L en acide tartrique.</p>';
   var st = "", txt = "";
+  var euBust = dm > 53.3 || (acid === "lact" && r.gPerL > 3.8);
+  var euTxt = "Plafond général (IFV, règlement européen) : 4 g/L en acide tartrique (54 meq/L) cumulés sur le produit, et 400 g/hL pour le tartrique, 380 g/hL pour le lactique. Les ajouts déjà faits s'additionnent, et l'opération se déclare sous 48 h.";
   if(LABEL === "demeter"){
     if(acid === "tart"){ if(r.gPerL > 1.5){ st="bad"; txt="Plus de 1,5 g/L d'acide tartrique : au-dessus du plafond de la fiche Demeter 2026."; } else { st="ok"; txt="Sous le plafond Demeter de 1,5 g/L d'acide tartrique. L'acidification compte comme l'une des 5 interventions autorisées par cuvée."; } }
     else { st="warn"; txt="L'acide lactique n'est pas cité dans la fiche Demeter 2026 : vérifie le cahier des charges complet."; }
   } else if(LABEL === "biodyvin"){
-    st="warn"; txt = acid === "tart" ? "Acide tartrique autorisé s'il n'est pas de synthèse. Le cahier des charges Biodyvin ne donne pas de plafond chiffré. La désacidification est interdite." : "L'acide lactique n'est pas traité clairement dans le cahier des charges Biodyvin : vérifie auprès de ton organisme.";
+    if(euBust){ st="bad"; txt="Au-dessus du plafond général européen. "+euTxt; }
+    else { st="warn"; txt = (acid === "tart" ? "Acide tartrique autorisé s'il n'est pas de synthèse. " : "L'acide lactique n'est pas traité clairement dans le cahier des charges Biodyvin : vérifie auprès de ton organisme. ")+"Pas de plafond chiffré propre à Biodyvin ; désacidification interdite. "+euTxt; }
   } else {
-    st="warn"; txt = "Acides tartrique L(+) et lactique : tous deux sur la liste bio (annexe V, partie D du règlement 2021/1165). Plafond non vérifié ici : il dépend de la zone viticole et du produit traité, demande à ton certificateur.";
+    if(euBust){ st="bad"; txt="Au-dessus du plafond général européen. "+euTxt; }
+    else { st="ok"; txt="Dans le plafond général pour cette addition. "+euTxt; }
   }
   h += '<p><span class="status '+st+'">'+(st==="bad" ? "Plafond dépassé" : (st==="ok" ? "Dans le plafond" : "À vérifier"))+'</span></p><p class="note">'+txt+'</p>';
   msg("ac_out", h);
