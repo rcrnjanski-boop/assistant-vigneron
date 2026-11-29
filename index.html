@@ -302,11 +302,11 @@ footer p{margin:0 0 var(--s2)}
 <section class="panel" id="p-mout" aria-labelledby="h-mout">
   <div class="card">
     <h2 id="h-mout">Densité, sucres et alcool probable</h2>
-    <p class="note">À partir de la masse volumique à 20 °C ou du degré Brix, par interpolation de la table officielle de l'OIV pour les moûts de raisin. Valable de 1,039 à 1,100 (10 à 24 % de saccharose).</p>
+    <p class="note">Choisis ce que ton appareil te donne (mustimètre ou réfractomètre) : le reste s'affiche, par interpolation de la table officielle de l'OIV pour les moûts de raisin. Valable de 1,039 à 1,100 de densité (10 à 24 °Brix).</p>
     <div class="grid">
       <div><label for="m_mode">Mesure</label>
-        <select id="m_mode"><option value="d">Masse volumique à 20 °C</option><option value="b">Degré Brix (réfractomètre)</option></select></div>
-      <div><label for="m_val" id="m_lab">Masse volumique à 20 °C<span class="hint">1,085 ou 1085 (g/mL)</span></label><input type="text" inputmode="decimal" id="m_val" value="1,085"></div>
+        <select id="m_mode"><option value="d">Densité (mustimètre)</option><option value="o">Degrés Oechsle (mustimètre)</option><option value="b">Degrés Brix (réfractomètre)</option><option value="a">Alcool probable lu sur l'appareil</option></select></div>
+      <div><label for="m_val" id="m_lab">Densité à 20 °C<span class="hint">1,085 ou 1085</span></label><input type="text" inputmode="decimal" id="m_val" value="1,085"></div>
     </div>
     <div class="result" id="m_out" aria-live="polite"></div>
     <p class="note">La mesure doit être faite à 20 °C ou corrigée en température. Le résultat est une estimation : le rendement réel en alcool dépend de la fermentation.</p>
@@ -404,6 +404,11 @@ function moutFromDensity(d){
   var s = interp(d, OIV.dens, OIV.sug);
   if(s === null) return null;
   return {sugar:s, abv:interp(d, OIV.dens, OIV.abv), brix:interp(d, OIV.dens, OIV.brix), dens:d};
+}
+function moutFromAbv(a){
+  var s = interp(a, OIV.abv, OIV.sug);
+  if(s === null) return null;
+  return {sugar:s, abv:a, brix:interp(a, OIV.abv, OIV.brix), dens:interp(a, OIV.abv, OIV.dens)};
 }
 function moutFromBrix(b){
   var s = interp(b, OIV.brix, OIV.sug);
@@ -706,12 +711,15 @@ function calcCroix(){
 /* ===== Moût ===== */
 function calcMout(){
   var mode = $("m_mode").value;
-  $("m_lab").innerHTML = (mode==="d" ? 'Masse volumique à 20 °C<span class="hint">1,085 ou 1085 (g/mL)</span>' : 'Degré Brix<span class="hint">Lecture du réfractomètre, entre 10 et 24</span>');
+  var labs = {d:'Densité à 20 °C<span class="hint">1,085 ou 1085</span>', o:'Degrés Oechsle<span class="hint">85 pour une densité de 1,085</span>', b:'Degrés Brix<span class="hint">Lecture du réfractomètre, de 10 à 24</span>', a:'Alcool probable (% vol)<span class="hint">Échelle alcool de ton mustimètre ou réfractomètre, de 4,9 à 14,1</span>'};
+  $("m_lab").innerHTML = labs[mode];
   var x = num("m_val");
   if(isNaN(x)){ need("m_out","Entre une mesure."); return; }
-  var r = mode==="d" ? moutFromDensity(x) : moutFromBrix(x);
-  if(r === null){ msg("m_out",'<p><span class="status warn">Hors table</span></p><p>Cette valeur sort de la table OIV (densité de 1,039 à 1,100, Brix de 10 à 24). Le calcul serait une extrapolation, je ne l\'affiche pas.</p>'); return; }
-  msg("m_out",'<p class="big">'+fmt(r.abv,1)+' % vol probable</p><p>Sucres : environ '+fmt(r.sugar,0)+' g/L. Masse volumique '+fmt(r.dens,4)+', Brix '+fmt(r.brix,1)+'.</p><p class="note">La table OIV est établie en masse volumique à 20 °C (g/mL). Un appareil qui donne une densité relative 20/20 lit environ 0,002 de plus, soit à peu près 0,14 % vol d\'écart.</p>');
+  var r = mode==="d" ? moutFromDensity(x) : (mode==="o" ? moutFromDensity(1 + x/1000) : (mode==="b" ? moutFromBrix(x) : moutFromAbv(x)));
+  if(r === null){ msg("m_out",'<p><span class="status warn">Hors table</span></p><p>Cette valeur sort de la table OIV (densité de 1,039 à 1,100, soit 39 à 100 Oechsle, Brix de 10 à 24, alcool de 4,9 à 14,1 % vol). Le calcul serait une extrapolation, je ne l\'affiche pas.</p>'); return; }
+  msg("m_out",'<p class="big">'+fmt(r.abv,1)+' % vol probable</p><p>Sucres : environ '+fmt(r.sugar,0)+' g/L.</p>'+
+    '<div class="tablewrap"><table><tr><th>Densité</th><th>Oechsle</th><th>Brix</th><th>Alcool probable</th><th>Sucres</th></tr><tr><td>'+fmt(r.dens,4)+'</td><td>'+fmt((r.dens-1)*1000,0)+'</td><td>'+fmt(r.brix,1)+'</td><td>'+fmt(r.abv,1)+' % vol</td><td>'+fmt(r.sugar,0)+' g/L</td></tr></table></div>'+
+    '<p class="note">Valeurs de la table OIV, établie à 20 °C. Un mustimètre qui donne la densité relative 20/20 lit environ 0,002 de plus, soit à peu près 0,14 % vol d\'écart.</p>');
 }
 
 /* ===== Collage ===== */
