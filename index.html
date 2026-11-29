@@ -306,6 +306,9 @@ footer p{margin:0 0 var(--s2)}
     <div class="grid">
       <div><label for="m_mode">Mesure</label>
         <select id="m_mode"><option value="d">Densité (mustimètre)</option><option value="o">Degrés Oechsle (mustimètre)</option><option value="b">Degrés Brix (réfractomètre)</option><option value="a">Alcool probable lu sur l'appareil</option></select></div>
+      <div id="m_atcbox" hidden><label for="m_atc">Température de la mesure<span class="hint">Beaucoup de réfractomètres compensent déjà</span></label>
+        <select id="m_atc"><option value="auto" selected>Compensée par l'appareil, ou à 20 °C</option><option value="corr">À corriger, je donne la température</option></select></div>
+      <div id="m_tbox" hidden><label for="m_temp">Température de l'échantillon (°C)<span class="hint">Table valable de 13 à 25 °C</span></label><input type="text" inputmode="decimal" id="m_temp" value="16"></div>
       <div><label for="m_val" id="m_lab">Densité à 20 °C<span class="hint">1,085 ou 1085</span></label><input type="text" inputmode="decimal" id="m_val" value="1,085"></div>
     </div>
     <div class="result" id="m_out" aria-live="polite"></div>
@@ -465,6 +468,20 @@ function collage(dosegHl, volL, concPct){
   return {m:m, prep:prep};
 }
 
+/* Correction de température du Brix lu au réfractomètre (sans compensation automatique).
+   Colonnes : Brix 10, 15, 20, 25. Lignes 13 à 16 et 24, 25 : table I OIV (OIV-OENO 662F-2023). Lignes 17 à 19 et 21 à 23 : table ICUMSA publiée par l'USDA. Soustraire sous 20 °C, ajouter au-dessus. */
+var BRIX_T = {13:[-0.43,-0.45,-0.47,-0.48],14:[-0.38,-0.39,-0.40,-0.42],15:[-0.32,-0.33,-0.34,-0.35],16:[-0.26,-0.27,-0.28,-0.28],
+  17:[-0.19,-0.20,-0.21,-0.21],18:[-0.13,-0.14,-0.14,-0.14],19:[-0.06,-0.07,-0.07,-0.07],20:[0,0,0,0],
+  21:[0.07,0.07,0.07,0.08],22:[0.14,0.14,0.15,0.15],23:[0.21,0.22,0.22,0.23],24:[0.29,0.29,0.30,0.30],25:[0.36,0.37,0.38,0.38]};
+function brixCorr(reading, tC){
+  if(!(tC >= 13 && tC <= 25)) return null;
+  var lo = Math.floor(tC), hi = Math.ceil(tC), ft = hi === lo ? 0 : (tC - lo)/(hi - lo);
+  var cols = [10,15,20,25], b = Math.min(25, Math.max(10, reading)), i = Math.min(2, Math.floor((b-10)/5)), fb = (b - cols[i])/5;
+  function atT(row){ return row[i] + fb*(row[i+1]-row[i]); }
+  var c = atT(BRIX_T[lo]) + ft*(atT(BRIX_T[hi]) - atT(BRIX_T[lo]));
+  return {corr:c, value:reading + c};
+}
+
 /* Acidité : équivalents (g d'acide par équivalent-gramme) */
 var EQ = {h2so4:49.04, tart:75.04, lact:90.08};
 function acidToMeq(v, unit){ return unit === "meq" ? v : v*1000/EQ[unit]; }
@@ -528,6 +545,8 @@ var SOURCES = [
   {t:"Vignevin et partenaires, note sur le statut du cuivre en vigne en France (27 mai 2026)", u:"https://www.vignevin.com/wp-content/uploads/2026/05/Note_synthese_cuivre_27_mai_2026_VF.pdf"},
   {t:"Chambres d'agriculture Auvergne-Rhône-Alpes, protection du vignoble bio : cuivre et mildiou (mention Spe1)", u:"https://extranet-savoie-mont-blanc.chambres-agriculture.fr/fileadmin/user_upload/National/FAL_commun/publications/Auvergne-Rhone-Alpes/ProtectionVignobleAB_cuivreContreMildiou.pdf"},
   {t:"IFV (Vignevin), pratiques œnologiques : acidification, réglementation (plafond 4 g/L, produits autorisés en bio)", u:"https://www.vignevin.com/pratiques-oeno/index.php?etape=3&operation=7&onglet=R%C3%A9glement"},
+  {t:"OIV, dosage des sucres des moûts par réfractométrie (OIV-OENO 662F-2023), table I de correction de température", u:"https://www.oiv.int/fr/node/3037/download/pdf"},
+  {t:"USDA AMS, corrections de température des réfractomètres sans compensation (table ICUMSA, lignes 17 à 19 et 21 à 23 °C)", u:"https://www.ams.usda.gov/sites/default/files/media/TemperatureCorrectionsRefractometerswithoutATCXVI.pdf"},
   {t:"OIV, table de conversion des moûts (densité, sucres, alcool probable)", u:"https://www.oiv.int/node/1967"},
   {t:"INAO, liste des intrants œnologiques bio 2026", u:"https://www.inao.gouv.fr/sites/default/files/2026-07/Liste%20des%20intrats%20Oeno%20UAB_2026.pdf"}
 ];
@@ -713,13 +732,23 @@ function calcMout(){
   var mode = $("m_mode").value;
   var labs = {d:'Densité à 20 °C<span class="hint">1,085 ou 1085</span>', o:'Degrés Oechsle<span class="hint">85 pour une densité de 1,085</span>', b:'Degrés Brix<span class="hint">Lecture du réfractomètre, de 10 à 24</span>', a:'Alcool probable (% vol)<span class="hint">Échelle alcool de ton mustimètre ou réfractomètre, de 4,9 à 14,1</span>'};
   $("m_lab").innerHTML = labs[mode];
-  var x = num("m_val");
+  var x = num("m_val"), corrNote = "";
+  $("m_atcbox").hidden = (mode !== "b");
+  $("m_tbox").hidden = (mode !== "b" || $("m_atc").value !== "corr");
   if(isNaN(x)){ need("m_out","Entre une mesure."); return; }
+  if(mode === "b" && $("m_atc").value === "corr"){
+    var tC = num("m_temp");
+    if(isNaN(tC)){ need("m_out","Entre la température de l'échantillon."); return; }
+    var bc = brixCorr(x, tC);
+    if(bc === null){ msg("m_out",'<p><span class="status warn">Température hors table</span></p><p>La correction OIV couvre 13 à 25 °C (l\'OIV recommande de rester à moins de 5 °C de 20 °C). Ramène l\'échantillon plus près de 20 °C.</p>'); return; }
+    corrNote = '<p class="note">Brix lu : '+fmt(x,1)+' à '+fmt(tC,1)+' °C, soit '+fmt(bc.value,1)+' à 20 °C (correction '+(bc.corr>=0?"+":"")+fmt(bc.corr,2)+').</p>';
+    x = bc.value;
+  }
   var r = mode==="d" ? moutFromDensity(x) : (mode==="o" ? moutFromDensity(1 + x/1000) : (mode==="b" ? moutFromBrix(x) : moutFromAbv(x)));
   if(r === null){ msg("m_out",'<p><span class="status warn">Hors table</span></p><p>Cette valeur sort de la table OIV (densité de 1,039 à 1,100, soit 39 à 100 Oechsle, Brix de 10 à 24, alcool de 4,9 à 14,1 % vol). Le calcul serait une extrapolation, je ne l\'affiche pas.</p>'); return; }
   msg("m_out",'<p class="big">'+fmt(r.abv,1)+' % vol probable</p><p>Sucres : environ '+fmt(r.sugar,0)+' g/L.</p>'+
     '<div class="tablewrap"><table><tr><th>Densité</th><th>Oechsle</th><th>Brix</th><th>Alcool probable</th><th>Sucres</th></tr><tr><td>'+fmt(r.dens,4)+'</td><td>'+fmt((r.dens-1)*1000,0)+'</td><td>'+fmt(r.brix,1)+'</td><td>'+fmt(r.abv,1)+' % vol</td><td>'+fmt(r.sugar,0)+' g/L</td></tr></table></div>'+
-    '<p class="note">Valeurs de la table OIV, établie à 20 °C. Un mustimètre qui donne la densité relative 20/20 lit environ 0,002 de plus, soit à peu près 0,14 % vol d\'écart.</p>');
+    ''+corrNote+(mode==="d"||mode==="o" ? '<p class="note">Densité lue à 20 °C. Un mustimètre est gradué pour 20 °C : à une autre température, la lecture doit être corrigée (table OIV pour les moûts, pas encore intégrée ici).</p>' : '')+'<p class="note">Valeurs de la table OIV, établie à 20 °C. Un mustimètre qui donne la densité relative 20/20 lit environ 0,002 de plus, soit à peu près 0,14 % vol d\'écart.</p>');
 }
 
 /* ===== Collage ===== */
