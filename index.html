@@ -136,7 +136,7 @@ footer p{margin:0 0 var(--s2)}
     <p class="note">Quantité de solution de SO2 ou de métabisulfite pour atteindre une dose, puis marge restante par rapport à la limite de SO2 total de ton label (<strong class="curlabel"></strong>, réglable en haut de page).</p>
     <div class="grid">
       <div><label for="s_vol">Volume à sulfiter</label><div class="volrow"><input type="text" inputmode="decimal" id="s_vol" value="10"><select id="s_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
-      <div><label for="s_dose">Dose à ajouter (mg/L de SO2)</label><input type="text" inputmode="decimal" id="s_dose" value="3"></div>
+      <div><label for="s_dose">Dose de SO2 à ajouter<span class="hint">1 g/hL = 10 mg/L</span></label><div class="volrow"><input type="text" inputmode="decimal" id="s_dose" value="3"><select id="s_du" aria-label="Unité de la dose"><option value="mgl" selected>mg/L</option><option value="ghl">g/hL</option></select></div></div>
       <div><label for="s_mode">Produit utilisé</label>
         <select id="s_mode"><option value="sol">Solution de SO2</option><option value="pdr">Métabisulfite de potassium (poudre)</option></select></div>
       <div id="s_solbox"><label for="s_conc">Titre de la solution (g/L de SO2)<span class="hint">Une solution à 5 % contient 50 g/L</span></label><input type="text" inputmode="decimal" id="s_conc" value="50"></div>
@@ -152,8 +152,36 @@ footer p{margin:0 0 var(--s2)}
         <select id="s_color"><option value="rouge">Rouge</option><option value="blanc">Blanc ou rosé</option></select></div>
       <div><label for="s_total">SO2 total mesuré avant ajout (mg/L)<span class="hint">Laisse vide si tu ne l'as pas</span></label><input type="text" inputmode="decimal" id="s_total" value=""></div>
     </div>
-    <div class="check" id="s_elevbox" hidden><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="s_elev"> Rouge élevé plus de 9 mois (Biodyvin)</label></div>
+    <div class="check" id="s_elevbox" hidden><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="s_elev"> Élevage de plus de 9 mois (Biodyvin)</label></div>
     <div class="result" id="s_margin" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ACIDIFICATION -->
+<section class="panel" id="p-acid" aria-labelledby="h-acid">
+  <div class="card">
+    <h2 id="h-acid">Acidification</h2>
+    <p class="note">Quantité d'acide à ajouter pour passer d'une acidité totale à une autre. Le calcul passe par les équivalents (meq/L), parce que les acides n'ont pas le même nombre de fonctions acides : l'acide tartrique en a deux, l'acide lactique une seule, et l'acidité « en acide sulfurique » est aussi comptée pour deux.</p>
+    <div class="grid">
+      <div><label for="ac_vol">Volume à acidifier</label><div class="volrow"><input type="text" inputmode="decimal" id="ac_vol" value="10"><select id="ac_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
+      <div><label for="ac_unit">Unité de ton analyse<span class="hint">Les labos français donnent souvent des g/L en H2SO4</span></label>
+        <select id="ac_unit"><option value="h2so4" selected>g/L en acide sulfurique (H2SO4)</option><option value="tart">g/L en acide tartrique</option><option value="meq">meq/L</option></select></div>
+      <div><label for="ac_now">Acidité totale actuelle</label><input type="text" inputmode="decimal" id="ac_now" value="3,5"></div>
+      <div><label for="ac_target">Acidité totale visée</label><input type="text" inputmode="decimal" id="ac_target" value="4"></div>
+      <div><label for="ac_acid">Acide utilisé<span class="hint">Seuls deux acides figurent sur la liste bio</span></label>
+        <select id="ac_acid"><option value="tart" selected>Acide tartrique L(+) (2 fonctions acides)</option><option value="lact">Acide lactique (1 fonction acide)</option></select></div>
+      <div><label for="ac_titre">Titre du produit (%)<span class="hint">Poudre tartrique : 100. Lactique liquide : souvent 80, lis ton étiquette.</span></label><input type="text" inputmode="decimal" id="ac_titre" value="100"></div>
+    </div>
+    <div class="result" id="ac_out" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Pièges d'unités</h3>
+    <ul class="tight">
+      <li>1 g/L en H2SO4 vaut 1,53 g/L en acide tartrique, et 20,4 meq/L. Confondre les deux revient à ajouter 53 % d'acide en trop ou en moins.</li>
+      <li>Un meq/L demande 75 mg/L d'acide tartrique mais 90 mg/L d'acide lactique : à acidité égale, il faut plus de lactique.</li>
+      <li>1 g/L = 100 g/hL. Une dose de 1,5 g/L est donc de 150 g/hL.</li>
+      <li>Ce calcul porte sur l'acidité totale. L'effet sur le pH dépend du vin (tartrate de potassium, tampon) : fais un essai sur un petit volume avant d'ajouter à la cuve.</li>
+    </ul>
   </div>
 </section>
 
@@ -273,11 +301,11 @@ footer p{margin:0 0 var(--s2)}
 <section class="panel" id="p-mout" aria-labelledby="h-mout">
   <div class="card">
     <h2 id="h-mout">Densité, sucres et alcool probable</h2>
-    <p class="note">À partir de la densité à 20 °C ou du degré Brix, par interpolation de la table officielle de l'OIV pour les moûts de raisin. Valable de 1,039 à 1,100 (10 à 24 % de saccharose).</p>
+    <p class="note">À partir de la masse volumique à 20 °C ou du degré Brix, par interpolation de la table officielle de l'OIV pour les moûts de raisin. Valable de 1,039 à 1,100 (10 à 24 % de saccharose).</p>
     <div class="grid">
       <div><label for="m_mode">Mesure</label>
-        <select id="m_mode"><option value="d">Densité à 20 °C</option><option value="b">Degré Brix (réfractomètre)</option></select></div>
-      <div><label for="m_val" id="m_lab">Densité<span class="hint">1,085 ou 1085</span></label><input type="text" inputmode="decimal" id="m_val" value="1,085"></div>
+        <select id="m_mode"><option value="d">Masse volumique à 20 °C</option><option value="b">Degré Brix (réfractomètre)</option></select></div>
+      <div><label for="m_val" id="m_lab">Masse volumique à 20 °C<span class="hint">1,085 ou 1085 (g/mL)</span></label><input type="text" inputmode="decimal" id="m_val" value="1,085"></div>
     </div>
     <div class="result" id="m_out" aria-live="polite"></div>
     <p class="note">La mesure doit être faite à 20 °C ou corrigée en température. Le résultat est une estimation : le rendement réel en alcool dépend de la fermentation.</p>
@@ -307,7 +335,7 @@ footer p{margin:0 0 var(--s2)}
     <div class="tablewrap"><table id="l_red"></table></div>
     <h3>Vins blancs et rosés</h3>
     <div class="tablewrap"><table id="l_white"></table></div>
-    <p class="note" style="margin-top:16px">Demeter prévoit aussi une limite dérogatoire, non reprise ici : consulte la fiche Demeter et ton certificateur. Pour Biodyvin, seules les valeurs rouge sont vérifiées pour l'instant.</p>
+    <p class="note" style="margin-top:16px">Demeter prévoit aussi une limite dérogatoire, non reprise ici : consulte la fiche Demeter et ton certificateur. Biodyvin : valeurs du cahier des charges de novembre 2024, sucres comptés à 5 g/L ; le coefficient « élevage » s'applique aux vins gardés plus de 9 mois.</p>
   </div>
 
   <div class="card">
@@ -399,11 +427,8 @@ function so2Limit(label, color, sugar, elev){
     return {value:200};
   }
   if(label === "biodyvin"){
-    if(red){
-      if(sugar <= 5) return {value: elev ? 110 : 80};
-      return {value:null, note:"Valeur Biodyvin non vérifiée au-delà de 5 g/L de sucres : voir le cahier des charges."};
-    }
-    return {value:null, note:"Valeur Biodyvin pour les blancs et rosés non vérifiée : voir le cahier des charges."};
+    if(sugar <= 5) return {value: red ? (elev ? 110 : 80) : (elev ? 135 : 105)};
+    return {value: red ? (elev ? 135 : 105) : (elev ? 160 : 130), note:"Vins demi-secs. Moelleux et liquoreux : valeurs plus élevées dans le cahier des charges."};
   }
   return {value:null};
 }
@@ -432,6 +457,15 @@ function collage(dosegHl, volL, concPct){
   var m = dosegHl*volL/100;
   var prep = m/(concPct*10);
   return {m:m, prep:prep};
+}
+
+/* Acidité : équivalents (g d'acide par équivalent-gramme) */
+var EQ = {h2so4:49.04, tart:75.04, lact:90.08};
+function acidToMeq(v, unit){ return unit === "meq" ? v : v*1000/EQ[unit]; }
+function meqToUnit(m, unit){ return unit === "meq" ? m : m*EQ[unit]/1000; }
+function acidDose(deltaMeq, volL, acid, titrePct){
+  var pureG = deltaMeq*volL*EQ[acid]/1000;
+  return {pureG:pureG, prodG:pureG/(titrePct/100), gPerL:deltaMeq*EQ[acid]/1000};
 }
 
 /* Cuivre : g/ha -> kg/ha ; plafonds en g/ha */
@@ -492,7 +526,7 @@ var SOURCES = [
 ];
 
 var TABS = [
-  ["cuivre","Cuivre par parcelle"],["sulfitage","Sulfitage"],["assemblage","Assemblage"],["croix","Croix de Saint-André"],
+  ["cuivre","Cuivre par parcelle"],["sulfitage","Sulfitage"],["acid","Acidification"],["assemblage","Assemblage"],["croix","Croix de Saint-André"],
   ["mout","Densité et alcool"],["collage","Collage"],["limites","Limites et sources"]
 ];
 var LABELS = {bio:"Bio UE", demeter:"Demeter", biodyvin:"Biodyvin"};
@@ -548,7 +582,7 @@ function setLabel(l, persist){
   document.querySelectorAll("#labelseg button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.l === l ? "true" : "false"); });
   document.querySelectorAll(".curlabel").forEach(function(n){ n.textContent = LABELS[l]; });
   if(persist) store.set("chai_label", l);
-  calcSulf(); buildLimites(); renderCuivre();
+  calcSulf(); calcAcid(); buildLimites(); renderCuivre();
 }
 
 /* ===== Sulfitage ===== */
@@ -556,7 +590,7 @@ function calcSulf(){
   var mode = $("s_mode").value;
   $("s_solbox").hidden = (mode !== "sol");
   $("s_pdrbox").hidden = (mode !== "pdr");
-  var vol = num("s_vol") * ($("s_vu").value === "hl" ? 100 : 1), dose = num("s_dose");
+  var vol = num("s_vol") * ($("s_vu").value === "hl" ? 100 : 1), dose = num("s_dose") * ($("s_du").value === "ghl" ? 10 : 1);
   if(!ok(vol, dose)){ need("s_out","Entre un volume et une dose supérieurs à zéro."); }
   else if(mode === "sol"){
     var conc = num("s_conc");
@@ -564,18 +598,18 @@ function calcSulf(){
     else {
       var ml = sulfSolution(vol, dose, conc);
       var big = ml >= 1000 ? fmt(ml/1000,2)+" L" : fmt(ml,0)+" mL";
-      msg("s_out",'<p class="big">'+big+' de solution</p><p>Pour apporter '+fmt(dose,1)+' mg/L de SO2 à '+fmt(vol,0)+' L, soit '+fmt(dose*vol/1000,1)+' g de SO2 au total.</p>');
+      msg("s_out",'<p class="big">'+big+' de solution</p><p>Pour apporter '+fmt(dose,1)+' mg/L de SO2 ('+fmt(dose/10,2)+' g/hL) à '+fmt(vol/100,2)+' hL, soit '+fmt(dose*vol/1000,1)+' g de SO2 au total.</p>');
     }
   } else {
     var pure = num("s_pure");
     if(!ok(pure) || pure > 100){ need("s_out","Entre un pourcentage de SO2 entre 0 et 100."); }
     else {
       var g = sulfPoudre(vol, dose, pure);
-      msg("s_out",'<p class="big">'+fmt(g,1)+' g de métabisulfite</p><p>Pour apporter '+fmt(dose,1)+' mg/L de SO2 à '+fmt(vol,0)+' L, soit '+fmt(dose*vol/1000,1)+' g de SO2 au total.</p>');
+      msg("s_out",'<p class="big">'+fmt(g,1)+' g de métabisulfite</p><p>Pour apporter '+fmt(dose,1)+' mg/L de SO2 ('+fmt(dose/10,2)+' g/hL) à '+fmt(vol/100,2)+' hL, soit '+fmt(dose*vol/1000,1)+' g de SO2 au total.</p>');
     }
   }
   var color = $("s_color").value, sugar = 1;
-  $("s_elevbox").hidden = !(LABEL === "biodyvin" && color === "rouge");
+  $("s_elevbox").hidden = (LABEL !== "biodyvin");
   var lim = so2Limit(LABEL, color, sugar, $("s_elev").checked);
   if(lim.value === null){ msg("s_margin",'<p class="mut">Limite non renseignée pour ce cas. '+(lim.note||"")+'</p>'); return; }
   var tot = num("s_total");
@@ -594,6 +628,34 @@ function calcSulf(){
     '<p class="big">'+fmt(proj,0)+' mg/L sur '+lim.value+' mg/L</p>'+
     '<p>SO2 total après ajout : '+fmt(tot,0)+' plus '+fmt(d,1)+' mg/L. '+(marge>=0 ? 'Il reste '+fmt(marge,0)+' mg/L avant la limite, soit une dose maximale de '+fmt(lim.value-tot,0)+' mg/L à partir de maintenant.' : 'Dépassement de '+fmt(-marge,0)+' mg/L.')+'</p>'+
     '<p class="note">Le SO2 ajouté s\'additionne au SO2 total mesuré. Limite '+LABELS[LABEL]+' issue de la page « Limites par label », vérifiée le '+VERIFIE+'.</p>');
+}
+
+/* ===== Acidification ===== */
+function calcAcid(){
+  var vol = num("ac_vol") * ($("ac_vu").value === "hl" ? 100 : 1), unit = $("ac_unit").value;
+  var now = num("ac_now"), tgt = num("ac_target"), acid = $("ac_acid").value, titre = num("ac_titre");
+  if(!ok(vol)){ need("ac_out","Entre un volume supérieur à zéro."); return; }
+  if(isNaN(now) || isNaN(tgt) || now < 0 || tgt < 0){ need("ac_out","Entre l'acidité actuelle et l'acidité visée."); return; }
+  if(!ok(titre) || titre > 100){ need("ac_out","Entre un titre de produit entre 0 et 100 %."); return; }
+  var dm = acidToMeq(tgt, unit) - acidToMeq(now, unit);
+  if(dm <= 0){ msg("ac_out",'<p><span class="status warn">Rien à ajouter</span></p><p>L\'acidité visée est inférieure ou égale à l\'acidité actuelle. Ce calcul ne couvre pas la désacidification.</p>'); return; }
+  var r = acidDose(dm, vol, acid, titre);
+  var prod = r.prodG >= 1000 ? fmt(r.prodG/1000,2)+" kg" : fmt(r.prodG,0)+" g";
+  var name = acid === "tart" ? "acide tartrique" : "acide lactique";
+  var h = '<p class="big">'+prod+' de produit</p>'+
+    '<p>Soit '+fmt(r.prodG/(vol/100),0)+' g/hL de produit à '+fmt(titre,0)+' %, et '+fmt(r.gPerL,2)+' g/L d\'acide pur ('+name+').</p>'+
+    '<p class="note">Écart d\'acidité : '+fmt(dm,1)+' meq/L, soit '+fmt(meqToUnit(dm,"h2so4"),2)+' g/L en H2SO4 ou '+fmt(meqToUnit(dm,"tart"),2)+' g/L en acide tartrique.</p>';
+  var st = "", txt = "";
+  if(LABEL === "demeter"){
+    if(acid === "tart"){ if(r.gPerL > 1.5){ st="bad"; txt="Plus de 1,5 g/L d'acide tartrique : au-dessus du plafond de la fiche Demeter 2026."; } else { st="ok"; txt="Sous le plafond Demeter de 1,5 g/L d'acide tartrique. L'acidification compte comme l'une des 5 interventions autorisées par cuvée."; } }
+    else { st="warn"; txt="L'acide lactique n'est pas cité dans la fiche Demeter 2026 : vérifie le cahier des charges complet."; }
+  } else if(LABEL === "biodyvin"){
+    st="warn"; txt = acid === "tart" ? "Acide tartrique autorisé s'il n'est pas de synthèse. Le cahier des charges Biodyvin ne donne pas de plafond chiffré. La désacidification est interdite." : "L'acide lactique n'est pas traité clairement dans le cahier des charges Biodyvin : vérifie auprès de ton organisme.";
+  } else {
+    st="warn"; txt = "Acides tartrique L(+) et lactique : tous deux sur la liste bio (annexe V, partie D du règlement 2021/1165). Plafond non vérifié ici : il dépend de la zone viticole et du produit traité, demande à ton certificateur.";
+  }
+  h += '<p><span class="status '+st+'">'+(st==="bad" ? "Plafond dépassé" : (st==="ok" ? "Dans le plafond" : "À vérifier"))+'</span></p><p class="note">'+txt+'</p>';
+  msg("ac_out", h);
 }
 
 /* ===== Assemblage ===== */
@@ -638,12 +700,12 @@ function calcCroix(){
 /* ===== Moût ===== */
 function calcMout(){
   var mode = $("m_mode").value;
-  $("m_lab").innerHTML = (mode==="d" ? 'Densité à 20 °C<span class="hint">1,085 ou 1085</span>' : 'Degré Brix<span class="hint">Lecture du réfractomètre, entre 10 et 24</span>');
+  $("m_lab").innerHTML = (mode==="d" ? 'Masse volumique à 20 °C<span class="hint">1,085 ou 1085 (g/mL)</span>' : 'Degré Brix<span class="hint">Lecture du réfractomètre, entre 10 et 24</span>');
   var x = num("m_val");
   if(isNaN(x)){ need("m_out","Entre une mesure."); return; }
   var r = mode==="d" ? moutFromDensity(x) : moutFromBrix(x);
   if(r === null){ msg("m_out",'<p><span class="status warn">Hors table</span></p><p>Cette valeur sort de la table OIV (densité de 1,039 à 1,100, Brix de 10 à 24). Le calcul serait une extrapolation, je ne l\'affiche pas.</p>'); return; }
-  msg("m_out",'<p class="big">'+fmt(r.abv,1)+' % vol probable</p><p>Sucres : environ '+fmt(r.sugar,0)+' g/L. Densité '+fmt(r.dens,4)+', Brix '+fmt(r.brix,1)+'.</p>');
+  msg("m_out",'<p class="big">'+fmt(r.abv,1)+' % vol probable</p><p>Sucres : environ '+fmt(r.sugar,0)+' g/L. Masse volumique '+fmt(r.dens,4)+', Brix '+fmt(r.brix,1)+'.</p><p class="note">La table OIV est établie en masse volumique à 20 °C (g/mL). Un appareil qui donne une densité relative 20/20 lit environ 0,002 de plus, soit à peu près 0,14 % vol d\'écart.</p>');
 }
 
 /* ===== Collage ===== */
@@ -660,22 +722,23 @@ function calcCollage(){
 var LIM_RED = [
   {k:"moins de 2", bio:"100", demeter:"70 (moins de 5)", biodyvin:"80 (5 ou moins)"},
   {k:"2 à moins de 5", bio:"120", demeter:"70", biodyvin:"80"},
-  {k:"5 à 35", bio:"170", demeter:"130", biodyvin:null},
-  {k:"plus de 35", bio:"170", demeter:"non défini", biodyvin:null},
-  {k:"Rouge élevé plus de 9 mois", bio:"sans objet", demeter:"sans objet", biodyvin:"110"}
+  {k:"5 à 35", bio:"170", demeter:"130", biodyvin:"105 (plus de 5, demi-secs)"},
+  {k:"plus de 35", bio:"170", demeter:"non défini", biodyvin:"voir cahier"},
+  {k:"Élevage de plus de 9 mois", elev:true, bio:"sans objet", demeter:"sans objet", biodyvin:"110 (5 ou moins) ; 135 (plus de 5)"}
 ];
 var LIM_WHITE = [
-  {k:"moins de 2", bio:"150", demeter:"90 (moins de 5)", biodyvin:null},
-  {k:"2 à moins de 5", bio:"170", demeter:"90", biodyvin:null},
-  {k:"5 à 35", bio:"220", demeter:"130", biodyvin:null},
-  {k:"plus de 35", bio:"220", demeter:"200", biodyvin:null}
+  {k:"moins de 2", bio:"150", demeter:"90 (moins de 5)", biodyvin:"105 (5 ou moins)"},
+  {k:"2 à moins de 5", bio:"170", demeter:"90", biodyvin:"105"},
+  {k:"5 à 35", bio:"220", demeter:"130", biodyvin:"130 (plus de 5, demi-secs)"},
+  {k:"plus de 35", bio:"220", demeter:"200", biodyvin:"voir cahier (moelleux : 175 dès 30 g/L, 200 botrytisés dès 50 g/L)"},
+  {k:"Élevage de plus de 9 mois", elev:true, bio:"sans objet", demeter:"sans objet", biodyvin:"135 (5 ou moins) ; 160 (plus de 5)"}
 ];
 function limTable(rows, cols){
   var h = '<tr><th>Sucres (g/L)</th>';
   cols.forEach(function(c){ h += '<th>'+LABELS[c]+'</th>'; });
   h += '</tr>';
   rows.forEach(function(r){
-    if(r.k.indexOf("élevé") >= 0 && cols.indexOf("biodyvin") < 0) return;
+    if(r.elev && cols.indexOf("biodyvin") < 0) return;
     h += '<tr><td>'+r.k+'</td>';
     cols.forEach(function(c){ h += '<td>'+(r[c] === null ? '<span class="mut">non vérifié</span>' : (/^\d/.test(r[c]) ? '<strong>'+r[c]+'</strong>' : '<span class="mut">'+r[c]+'</span>'))+'</td>'; });
     h += '</tr>';
@@ -850,6 +913,7 @@ function confirmImport(){
 function calcDose(){
   var d = num("ca_dose"), t = num("ca_tn");
   if(!(d > 0) || !(t > 0)) return;
+  $("ca_msg").textContent = t < 100 ? "Teneur inférieure à 100 g/kg ou g/L : vérifie que tu n'as pas saisi un pourcentage (20 % = 200 g/kg)." : "";
   $("ca_gha").value = String(Math.round(cuFromDose(d, t)*10)/10).replace(".", ",");
 }
 
@@ -857,7 +921,7 @@ function calcDose(){
 function init(){
   buildTabs(); buildAssemblage(); buildYears(); loadData();
   $("ca_date").value = todayISO();
-  var map = {sulfitage:calcSulf, assemblage:calcAss, croix:calcCroix, mout:calcMout, collage:calcCollage};
+  var map = {sulfitage:calcSulf, acid:calcAcid, assemblage:calcAss, croix:calcCroix, mout:calcMout, collage:calcCollage};
   Object.keys(map).forEach(function(k){
     var p = $("p-"+k);
     p.addEventListener("input", map[k]); p.addEventListener("change", map[k]);
