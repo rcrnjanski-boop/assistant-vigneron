@@ -33,6 +33,11 @@ h3{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:var(
 .volrow{display:flex;gap:var(--s2)}
 .volrow input{flex:1;min-width:0}
 .volrow select{flex:0 0 84px;width:84px}
+.subtabs{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.subtabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:500;padding:8px 16px;min-height:40px;border-radius:999px;cursor:pointer}
+.subtabs button[aria-pressed="true"]{background:var(--sage);border-color:var(--sage);color:#fff}
+nav.tabs .div{flex:0 0 1px;background:#cdbfae;margin:6px 4px}
+details>summary{min-height:32px}
 .lead{color:var(--ink2);margin:0;max-width:62ch}
 .badges{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
 .pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;background:#efe6d8;color:var(--ink)}
@@ -142,77 +147,90 @@ footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14p
 
 <!-- CUIVRE -->
 <section class="panel" id="p-cuivre" aria-labelledby="h-cuivre">
-  <div class="card">
+  <div class="card" style="padding-bottom:var(--s4)">
     <h2 id="h-cuivre">Cuivre par parcelle</h2>
-    <p class="note">Cuivre métal apporté par hectare, cumulé sur l'année et sur 7 années civiles. Plafonds appliqués pour ton label : <strong class="curlabel"></strong>. Les données restent dans ce navigateur : pense à exporter une sauvegarde.</p>
-    <div class="warnbox" style="margin-bottom:0">Point à faire valider auprès de ton certificateur : la période de 7 ans est ici comptée en années civiles glissantes, ce qui est un indicateur et non une attestation de conformité. Les produits à mention Spe1 ne se lissent pas et plafonnent à 4 kg de cuivre par hectare et par an : coche-les à la saisie.</div>
-    <div id="cu_backupwarn" class="warnbox" style="margin:var(--s4) 0 0" hidden></div>
-    <div class="grid" style="margin-top:var(--s4)">
-      <div><label for="cu_year">Année de référence</label><select id="cu_year"></select></div>
+    <p class="note" style="margin-bottom:var(--s3)">Cuivre métal apporté par hectare, cumulé sur l'année et sur 7 ans. Plafonds : <strong class="curlabel"></strong>.</p>
+    <div class="subtabs" id="cuseg" role="group" aria-label="Sections du suivi cuivre">
+      <button type="button" data-t="resume" aria-pressed="true">Résumé</button>
+      <button type="button" data-t="saisie" aria-pressed="false">Saisir</button>
+      <button type="button" data-t="parcelles" aria-pressed="false">Parcelles</button>
+      <button type="button" data-t="donnees" aria-pressed="false">Données</button>
     </div>
   </div>
 
-  <div id="cu_list"></div>
-
-  <div class="card">
-    <h3 style="margin-top:0">Ajouter une parcelle</h3>
-    <div class="grid">
-      <div><label for="cp_nom">Nom de la parcelle</label><input type="text" id="cp_nom" placeholder="Les Brosses"></div>
-      <div><label for="cp_ha">Surface (ha)<span class="hint">Facultatif, pour mémoire</span></label><input type="text" inputmode="decimal" id="cp_ha"></div>
+  <div class="cusec" id="cs-resume">
+    <div id="cu_backupwarn" class="warnbox" hidden></div>
+    <div class="card" style="padding-bottom:var(--s4)">
+      <div class="grid"><div><label for="cu_year">Année de référence</label><select id="cu_year"></select></div></div>
+      <details style="margin-top:var(--s3)"><summary class="note" style="cursor:pointer">Comment c'est calculé</summary>
+        <p class="note">Les 7 années sont comptées en années civiles glissantes : c'est un indicateur, pas une attestation de conformité, à faire valider auprès de ton certificateur. Les produits à mention Spe1 ne se lissent pas et plafonnent à 4 kg de cuivre par hectare et par an : coche-les à la saisie. Tes données restent dans ce navigateur : pense à exporter une sauvegarde (onglet Données).</p>
+      </details>
     </div>
-    <div class="actions"><button type="button" class="btn" id="cp_add">Ajouter la parcelle</button></div>
+    <div id="cu_list"></div>
   </div>
 
-  <div class="card">
-    <h3 style="margin-top:0">Saisir une application de cuivre</h3>
-    <div class="grid">
-      <div><label for="ca_par">Parcelle</label><select id="ca_par"></select></div>
-      <div><label for="ca_date">Date</label><input type="date" id="ca_date"></div>
-      <div><label for="ca_prod">Spécialité</label><input type="text" id="ca_prod" placeholder="Nom du produit"></div>
-      <div><label for="ca_gha">Cuivre métal apporté (g/ha)</label><input type="text" inputmode="decimal" id="ca_gha"></div>
+  <div class="cusec" id="cs-saisie" hidden>
+    <div class="card">
+      <h3 style="margin-top:0">Saisir une application de cuivre</h3>
+      <div class="grid">
+        <div><label for="ca_par">Parcelle</label><select id="ca_par"></select></div>
+        <div><label for="ca_date">Date</label><input type="date" id="ca_date"></div>
+        <div><label for="ca_prod">Spécialité<span class="hint">Nom du produit, pour mémoire</span></label><input type="text" id="ca_prod" placeholder="Nom du produit"></div>
+      </div>
+      <div class="grid" style="margin-top:var(--s4)">
+        <div><label for="ca_dose">Dose du produit (kg/ha ou L/ha)<span class="hint">Celle que tu as épandue par hectare</span></label><input type="text" inputmode="decimal" id="ca_dose"></div>
+        <div><label for="ca_tn">Cuivre métal du produit (g par kg ou par L)<span class="hint">Sur l'étiquette ou sur E-Phy. Une teneur de 20 % équivaut à 200 g/kg.</span></label><input type="text" inputmode="decimal" id="ca_tn"></div>
+        <div><label for="ca_gha">Cuivre métal apporté (g/ha)<span class="hint">Calculé tout seul, ou saisi directement si tu le connais</span></label><input type="text" inputmode="decimal" id="ca_gha"></div>
+      </div>
+      <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="ca_strict"> Produit à mention Spe1 (plafond strict de 4 kg/ha/an, sans lissage)</label></div>
+      <div class="actions"><button type="button" class="btn" id="ca_add">Enregistrer l'application</button></div>
+      <p id="ca_msg" class="note" aria-live="polite"></p>
     </div>
-    <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="ca_strict"> Produit à mention Spe1 (plafond strict de 4 kg/ha/an, sans lissage)</label></div>
-    <p class="note" style="margin-bottom:var(--s2)">Pour calculer le cuivre métal depuis la dose du produit :</p>
-    <div class="grid">
-      <div><label for="ca_dose">Dose du produit (kg ou L/ha)</label><input type="text" inputmode="decimal" id="ca_dose"></div>
-      <div><label for="ca_tn">Cuivre métal (g par kg ou par L)<span class="hint">Une teneur de 20 % équivaut à 200 g/kg. Lis-la sur l'étiquette ou sur E-Phy.</span></label><input type="text" inputmode="decimal" id="ca_tn"></div>
-    </div>
-    <div class="actions">
-      <button type="button" class="btn ghost" id="ca_calc">Calculer le cuivre métal</button>
-      <button type="button" class="btn" id="ca_add">Enregistrer l'application</button>
-    </div>
-    <p id="ca_msg" class="note" aria-live="polite"></p>
   </div>
 
-  <div class="card">
-    <h3 style="margin-top:0">Saisir le total d'une année passée</h3>
-    <p class="note">Pour démarrer sans ressaisir tous tes traitements : un total par parcelle et par année suffit.</p>
-    <div class="grid">
-      <div><label for="ct_par">Parcelle</label><select id="ct_par"></select></div>
-      <div><label for="ct_year">Année</label><input type="text" inputmode="numeric" id="ct_year" placeholder="2024"></div>
-      <div><label for="ct_gha">Cuivre métal sur l'année (g/ha)</label><input type="text" inputmode="decimal" id="ct_gha"></div>
+  <div class="cusec" id="cs-parcelles" hidden>
+    <div id="cu_parlist"></div>
+    <div class="card">
+      <h3 style="margin-top:0">Ajouter une parcelle</h3>
+      <div class="grid">
+        <div><label for="cp_nom">Nom de la parcelle</label><input type="text" id="cp_nom" placeholder="Les Brosses"></div>
+        <div><label for="cp_ha">Surface (ha)<span class="hint">Facultatif, pour mémoire</span></label><input type="text" inputmode="decimal" id="cp_ha"></div>
+      </div>
+      <div class="actions"><button type="button" class="btn" id="cp_add">Ajouter la parcelle</button></div>
     </div>
-    <div class="actions"><button type="button" class="btn" id="ct_add">Enregistrer le total</button></div>
-    <p id="ct_msg" class="note" aria-live="polite"></p>
   </div>
 
-  <div class="card">
-    <h3 style="margin-top:0">Sauvegarde et restauration</h3>
-    <p class="note">Tes données sont stockées dans ce navigateur. Elles peuvent disparaître si tu vides les données du site ou si tu changes d'appareil : exporte régulièrement, et surtout après chaque saisie importante.</p>
-    <div class="actions">
-      <button type="button" class="btn" id="bk_export">Exporter ma sauvegarde</button>
-      <button type="button" class="btn ghost" id="bk_copy">Copier le texte</button>
+  <div class="cusec" id="cs-donnees" hidden>
+    <div class="card">
+      <h3 style="margin-top:0">Saisir le total d'une année passée</h3>
+      <p class="note">Pour démarrer sans ressaisir tous tes traitements : un total par parcelle et par année suffit.</p>
+      <div class="grid">
+        <div><label for="ct_par">Parcelle</label><select id="ct_par"></select></div>
+        <div><label for="ct_year">Année</label><input type="text" inputmode="numeric" id="ct_year" placeholder="2024"></div>
+        <div><label for="ct_gha">Cuivre métal sur l'année (g/ha)</label><input type="text" inputmode="decimal" id="ct_gha"></div>
+      </div>
+      <div class="actions"><button type="button" class="btn" id="ct_add">Enregistrer le total</button></div>
+      <p id="ct_msg" class="note" aria-live="polite"></p>
     </div>
-    <label for="bk_text" style="margin-top:var(--s4)">Texte de sauvegarde<span class="hint">Pour restaurer : colle ici le texte d'une sauvegarde, ou choisis un fichier ci-dessous.</span></label>
-    <textarea id="bk_text" spellcheck="false"></textarea>
-    <div class="grid" style="margin-top:var(--s3)">
-      <div><label for="bk_file">Fichier de sauvegarde</label><input type="file" id="bk_file" accept=".json,application/json"></div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Sauvegarde et restauration</h3>
+      <p class="note">Tes données sont stockées dans ce navigateur. Elles peuvent disparaître si tu vides les données du site ou si tu changes d'appareil : exporte régulièrement, et surtout après chaque saisie importante.</p>
+      <div class="actions">
+        <button type="button" class="btn" id="bk_export">Exporter ma sauvegarde</button>
+        <button type="button" class="btn ghost" id="bk_copy">Copier le texte</button>
+      </div>
+      <label for="bk_text" style="margin-top:var(--s4)">Texte de sauvegarde<span class="hint">Pour restaurer : colle ici le texte d'une sauvegarde, ou choisis un fichier ci-dessous.</span></label>
+      <textarea id="bk_text" spellcheck="false"></textarea>
+      <div class="grid" style="margin-top:var(--s3)">
+        <div><label for="bk_file">Fichier de sauvegarde</label><input type="file" id="bk_file" accept=".json,application/json"></div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="bk_import">Restaurer depuis le texte</button>
+        <button type="button" class="btn danger" id="bk_confirm" hidden>Confirmer : remplacer mes données</button>
+      </div>
+      <p id="bk_msg" class="note" aria-live="polite"></p>
     </div>
-    <div class="actions">
-      <button type="button" class="btn ghost" id="bk_import">Restaurer depuis le texte</button>
-      <button type="button" class="btn danger" id="bk_confirm" hidden>Confirmer : remplacer mes données</button>
-    </div>
-    <p id="bk_msg" class="note" aria-live="polite"></p>
   </div>
 </section>
 
@@ -242,8 +260,8 @@ footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14p
 
 <section class="panel" id="p-mout" aria-labelledby="h-mout">
   <div class="card">
-    <h2 id="h-mout">Moût : sucres et alcool probable</h2>
-    <p class="note">À partir de la densité à 20 °C ou du degré Brix, par interpolation de la table officielle de l'OIV pour les moûts. Valable de 1,039 à 1,100 (10 à 24 % de saccharose).</p>
+    <h2 id="h-mout">Densité, sucres et alcool probable</h2>
+    <p class="note">À partir de la densité à 20 °C ou du degré Brix, par interpolation de la table officielle de l'OIV pour les moûts de raisin. Valable de 1,039 à 1,100 (10 à 24 % de saccharose).</p>
     <div class="grid">
       <div><label for="m_mode">Mesure</label>
         <select id="m_mode"><option value="d">Densité à 20 °C</option><option value="b">Degré Brix (réfractomètre)</option></select></div>
@@ -462,8 +480,8 @@ var SOURCES = [
 ];
 
 var TABS = [
-  ["sulfitage","Sulfitage"],["cuivre","Cuivre par parcelle"],["assemblage","Assemblage"],["croix","Croix de Saint-André"],
-  ["mout","Moût"],["collage","Collage"],["limites","Limites par label"]
+  ["cuivre","Cuivre par parcelle"],["sulfitage","Sulfitage"],["assemblage","Assemblage"],["croix","Croix de Saint-André"],
+  ["mout","Densité et alcool"],["collage","Collage"],["limites","Limites par label"]
 ];
 var LABELS = {bio:"Bio UE", demeter:"Demeter", biodyvin:"Biodyvin"};
 
@@ -500,7 +518,7 @@ function saveData(){ store.set("chai_cuivre", JSON.stringify({parcelles: DATA.pa
 /* ===== Navigation et label ===== */
 function buildTabs(){
   var h = "";
-  TABS.forEach(function(t){ h += '<a href="#'+t[0]+'" data-t="'+t[0]+'">'+t[1]+'</a>'; });
+  TABS.forEach(function(t,i){ h += '<a href="#'+t[0]+'" data-t="'+t[0]+'">'+t[1]+'</a>'; if(i===0) h += '<span class="div" aria-hidden="true"></span>'; });
   $("tabs").innerHTML = h;
 }
 function route(){
@@ -679,37 +697,52 @@ function fillParSelects(){
   a.innerHTML = h; t.innerHTML = h;
   if(va) a.value = va; if(vt) t.value = vt;
 }
+var CU_TAB = null, openPar = {};
+function setCuTab(k){
+  CU_TAB = k;
+  document.querySelectorAll("#cuseg button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.t === k ? "true" : "false"); });
+  document.querySelectorAll(".cusec").forEach(function(s){ s.hidden = (s.id !== "cs-"+k); });
+}
 function renderCuivre(){
   var year = parseInt($("cu_year").value, 10) || curYear();
   fillParSelects();
+  if(CU_TAB === null) setCuTab(DATA.parcelles.length ? "resume" : "parcelles");
   var warn = $("cu_backupwarn"), last = store.get("chai_backup");
   var needBk = DATA.parcelles.length > 0 && (!last || (Date.now() - Date.parse(last)) > 30*24*3600*1000);
   warn.hidden = !needBk;
-  if(needBk) warn.innerHTML = '<strong>Sauvegarde à faire.</strong> ' + (last ? 'Ta dernière sauvegarde date de plus de 30 jours.' : 'Tu n\'as encore exporté aucune sauvegarde.') + (store.ok ? '' : ' Le stockage du navigateur semble indisponible : tes données ne seront pas conservées.');
-  if(!DATA.parcelles.length){ $("cu_list").innerHTML = '<div class="card"><p class="mut" style="margin:0">Aucune parcelle pour le moment. Ajoute-en une ci-dessous, puis saisis tes applications de cuivre.</p></div>'; return; }
+  if(needBk) warn.innerHTML = '<strong>Sauvegarde à faire.</strong> ' + (last ? 'Ta dernière sauvegarde date de plus de 30 jours.' : 'Tu n\'as encore exporté aucune sauvegarde.') + ' Onglet Données.' + (store.ok ? '' : ' Le stockage du navigateur semble indisponible : tes données ne seront pas conservées.');
+  /* liste des parcelles */
+  var pl = "";
+  if(DATA.parcelles.length){
+    pl = '<div class="card"><h3 style="margin-top:0">Mes parcelles</h3><div class="tablewrap"><table><tr><th>Parcelle</th><th class="num">Surface</th><th class="num">Lignes</th><th></th></tr>';
+    DATA.parcelles.forEach(function(p){
+      pl += '<tr><td>'+esc(p.nom)+'</td><td class="num">'+(p.ha ? fmt(p.ha,2)+' ha' : '')+'</td><td class="num">'+(p.applis||[]).length+'</td><td><button type="button" class="btn ghost small'+(pendingDeletePar===p.id?' danger':'')+'" data-act="delp" data-p="'+esc(p.id)+'">'+(pendingDeletePar===p.id ? 'Confirmer la suppression' : 'Supprimer')+'</button></td></tr>';
+    });
+    pl += '</table></div></div>';
+  }
+  $("cu_parlist").innerHTML = pl;
+  if(!DATA.parcelles.length){ $("cu_list").innerHTML = '<div class="card"><p class="mut" style="margin:0">Aucune parcelle pour le moment. Ajoute-en une dans l\'onglet Parcelles, puis saisis tes applications de cuivre.</p></div>'; return; }
   var h = "";
   DATA.parcelles.forEach(function(p){
     var s = cuSummary(p, year, LABEL);
-    var pct = Math.max(0, Math.min(100, 100*s.cum7/s.capLegal));
     var labelPct = Math.max(0, Math.min(100, 100*s.cum7/s.capLabel));
     h += '<div class="card parc"><div class="head"><div><h3>'+esc(p.nom)+'</h3>'+(p.ha ? '<p class="note" style="margin:0">'+fmt(p.ha,2)+' ha</p>' : '')+'</div>'+
       '<span class="status '+s.status+'">'+esc(s.word)+'</span></div>';
-    h += '<div class="grid" style="margin-top:12px"><div><p class="note" style="margin:0">Année '+year+'</p><p class="big" style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+kg(s.annual)+' kg/ha</p></div>'+
-      '<div><p class="note" style="margin:0">7 années civiles jusqu\'en '+year+'</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+kg(s.cum7)+' kg/ha</p></div>'+
-      '<div><p class="note" style="margin:0">Reste sur 7 ans ('+LABELS[LABEL]+')</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+(s.left7 >= 0 ? kg(s.left7)+' kg/ha' : 'dépassé de '+kg(-s.left7)+' kg/ha')+'</p></div></div>';
+    h += '<div class="grid" style="margin-top:12px"><div><p class="note" style="margin:0">Année '+year+'</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+kg(s.annual)+' kg/ha</p></div>'+
+      '<div><p class="note" style="margin:0">7 ans jusqu\'en '+year+'</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+kg(s.cum7)+' kg/ha</p></div>'+
+      '<div><p class="note" style="margin:0">Reste sur 7 ans</p><p style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;margin:0">'+(s.left7 >= 0 ? kg(s.left7)+' kg/ha' : 'dépassé de '+kg(-s.left7)+' kg/ha')+'</p></div></div>';
     h += '<div class="bar" role="img" aria-label="Cumul sur 7 ans : '+kg(s.cum7)+' kg sur '+kg(s.capLabel)+' kg"><i class="'+s.status+'" style="width:'+labelPct.toFixed(0)+'%"></i></div>';
     h += '<p class="note" style="margin:0">Plafond '+LABELS[LABEL]+' : '+kg(s.capLabel)+' kg/ha sur 7 ans'+(LABEL==="demeter" ? ' (3 kg/ha/an en moyenne ; la limite légale reste 28 kg)' : '')+'.'+(s.strict ? ' Un produit Spe1 a été utilisé cette année : reste cette année '+(s.leftYear >= 0 ? kg(s.leftYear)+' kg/ha' : 'dépassé de '+kg(-s.leftYear)+' kg/ha')+' (plafond strict 4 kg/ha/an).' : '')+'</p>';
     if(s.appWarn) h += '<p class="note" style="margin:8px 0 0"><strong>Demeter :</strong> une application dépasse 500 g/ha, valeur préférentielle maximale par pulvérisation.</p>';
     var list = (p.applis || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
     if(list.length){
-      h += '<div class="tablewrap" style="margin-top:12px"><table><tr><th>Date</th><th>Spécialité</th><th class="num">g Cu/ha</th><th>Strict</th><th></th></tr>';
+      h += '<details data-p="'+esc(p.id)+'"'+(openPar[p.id] ? ' open' : '')+' style="margin-top:12px"><summary class="note" style="cursor:pointer">Voir les '+list.length+' ligne'+(list.length>1?'s':'')+'</summary><div class="tablewrap"><table><tr><th>Date</th><th>Spécialité</th><th class="num">g Cu/ha</th><th>Strict</th><th></th></tr>';
       list.forEach(function(e){
         h += '<tr><td>'+esc(e.annuel ? e.date.slice(0,4)+" (total)" : e.date.split("-").reverse().join("/"))+'</td><td>'+esc(e.produit||"")+'</td><td class="num">'+fmt(e.gha,0)+'</td><td>'+(e.strict?"Spe1":"")+'</td>'+
           '<td><button type="button" class="btn ghost small" data-act="dela" data-p="'+esc(p.id)+'" data-a="'+esc(e.id)+'" aria-label="Supprimer cette ligne">Supprimer</button></td></tr>';
       });
-      h += '</table></div>';
+      h += '</table></div></details>';
     }
-    h += '<div class="actions"><button type="button" class="btn ghost small'+(pendingDeletePar===p.id?' danger':'')+'" data-act="delp" data-p="'+esc(p.id)+'">'+(pendingDeletePar===p.id ? 'Confirmer la suppression de la parcelle' : 'Supprimer la parcelle')+'</button></div>';
     h += '</div>';
   });
   $("cu_list").innerHTML = h;
@@ -732,7 +765,7 @@ function addApplication(){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ m.textContent = "Entre une date."; return; }
   if(!(g > 0)){ m.textContent = "Entre le cuivre métal en g/ha, ou calcule-le depuis la dose."; return; }
   p.applis.push({id:"a"+uid(), date:date, produit:$("ca_prod").value.trim().slice(0,120), gha:g, strict:$("ca_strict").checked, annuel:false});
-  $("ca_gha").value = ""; $("ca_dose").value = ""; $("ca_prod").value = "";
+  $("ca_gha").value = ""; $("ca_dose").value = "";
   m.textContent = "Application enregistrée.";
   saveData(); renderCuivre();
 }
@@ -804,11 +837,9 @@ function confirmImport(){
   renderCuivre();
 }
 function calcDose(){
-  var d = num("ca_dose"), t = num("ca_tn"), m = $("ca_msg");
-  if(!(d > 0) || !(t > 0)){ m.textContent = "Entre la dose du produit et sa teneur en cuivre métal."; return; }
-  var g = cuFromDose(d, t);
-  $("ca_gha").value = String(Math.round(g*10)/10).replace(".", ",");
-  m.textContent = "Cuivre métal calculé : "+fmt(g,0)+" g/ha. Vérifie-le avant d'enregistrer.";
+  var d = num("ca_dose"), t = num("ca_tn");
+  if(!(d > 0) || !(t > 0)) return;
+  $("ca_gha").value = String(Math.round(cuFromDose(d, t)*10)/10).replace(".", ",");
 }
 
 /* ===== Initialisation ===== */
@@ -826,7 +857,11 @@ function init(){
   $("cu_list").addEventListener("click", onCuivreClick);
   $("cp_add").addEventListener("click", addParcelle);
   $("ca_add").addEventListener("click", addApplication);
-  $("ca_calc").addEventListener("click", calcDose);
+  $("ca_dose").addEventListener("input", calcDose);
+  $("ca_tn").addEventListener("input", calcDose);
+  $("cu_parlist").addEventListener("click", onCuivreClick);
+  $("cu_list").addEventListener("toggle", function(ev){ var d = ev.target; if(d.dataset && d.dataset.p) openPar[d.dataset.p] = d.open; }, true);
+  document.querySelectorAll("#cuseg button").forEach(function(b){ b.addEventListener("click", function(){ setCuTab(b.dataset.t); }); });
   $("ct_add").addEventListener("click", addTotal);
   $("bk_export").addEventListener("click", doExport);
   $("bk_copy").addEventListener("click", doCopy);
