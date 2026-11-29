@@ -28,6 +28,11 @@ header.top{max-width:880px;margin:0 auto;padding:var(--s6) var(--s4) var(--s3)}
 h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(28px,6vw,40px);line-height:1.12;margin:0 0 var(--s3)}
 h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:24px;margin:0 0 var(--s2)}
 h3{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:var(--s5) 0 var(--s2)}
+.grid>div{display:flex;flex-direction:column}
+.grid>div>input,.grid>div>select,.grid>div>.volrow{margin-top:auto}
+.volrow{display:flex;gap:var(--s2)}
+.volrow input{flex:1;min-width:0}
+.volrow select{flex:0 0 84px;width:84px}
 .lead{color:var(--ink2);margin:0;max-width:62ch}
 .badges{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
 .pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;background:#efe6d8;color:var(--ink)}
@@ -91,12 +96,7 @@ footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14p
 <body data-label="bio">
 
 <header class="top">
-  <p class="kicker">Outils de chai</p>
-  <h1>Des calculs de cave et un suivi du cuivre, selon ton label</h1>
-  <p class="lead">Pensé pour des domaines bio et biodynamiques du Beaujolais. Gratuit, sans compte, sans serveur : tout ce que tu saisis reste sur ton appareil et n'est jamais envoyé nulle part.</p>
-  <div class="badges">
-    <span class="pill sage">Bio UE</span><span class="pill sage">Demeter</span><span class="pill sage">Biodyvin</span><span class="pill">Données sur ton appareil</span>
-  </div>
+  <h1>Outils de chai</h1>
 </header>
 
 <nav class="tabs" aria-label="Outils">
@@ -112,15 +112,13 @@ footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14p
 </nav>
 
 <main>
-<div class="warnbox" role="note"><strong>À savoir avant d'utiliser les résultats.</strong> Ces outils aident à calculer, à compter et à vérifier, ils ne recommandent aucun traitement. Les règles des labels changent d'une campagne à l'autre : chaque limite affichée porte sa source et sa date de vérification, et ton organisme certificateur reste la référence.</div>
-
 <!-- SULFITAGE -->
 <section class="panel" id="p-sulfitage" aria-labelledby="h-sulfitage">
   <div class="card">
     <h2 id="h-sulfitage">Sulfitage</h2>
     <p class="note">Quantité de solution de SO2 ou de métabisulfite pour atteindre une dose, puis marge restante par rapport à la limite de SO2 total de ton label (<strong class="curlabel"></strong>, réglable en haut de page).</p>
     <div class="grid">
-      <div><label for="s_vol">Volume à sulfiter (L)</label><input type="text" inputmode="decimal" id="s_vol" value="1000"></div>
+      <div><label for="s_vol">Volume à sulfiter</label><div class="volrow"><input type="text" inputmode="decimal" id="s_vol" value="10"><select id="s_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
       <div><label for="s_dose">Dose à ajouter (mg/L de SO2)</label><input type="text" inputmode="decimal" id="s_dose" value="3"></div>
       <div><label for="s_mode">Produit utilisé</label>
         <select id="s_mode"><option value="sol">Solution de SO2</option><option value="pdr">Métabisulfite de potassium (poudre)</option></select></div>
@@ -131,10 +129,10 @@ footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14p
   </div>
   <div class="card">
     <h3 style="margin-top:0">Marge par rapport à la limite de ton label</h3>
+    <p class="note">Calculée pour un vin sec (moins de 2 g/L de sucres).</p>
     <div class="grid">
       <div><label for="s_color">Type de vin</label>
         <select id="s_color"><option value="rouge">Rouge</option><option value="blanc">Blanc ou rosé</option></select></div>
-      <div><label for="s_sugar">Sucres fermentescibles (g/L)<span class="hint">Glucose plus fructose</span></label><input type="text" inputmode="decimal" id="s_sugar" value="1"></div>
       <div><label for="s_total">SO2 total mesuré avant ajout (mg/L)<span class="hint">Laisse vide si tu ne l'as pas</span></label><input type="text" inputmode="decimal" id="s_total" value=""></div>
     </div>
     <div class="check" id="s_elevbox" hidden><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="s_elev"> Rouge élevé plus de 9 mois (Biodyvin)</label></div>
@@ -262,7 +260,7 @@ footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14p
     <p class="note">Masse de produit à partir d'une dose en g/hL, et volume de préparation selon la concentration choisie. Le choix du produit et de la dose reste le tien. Les produits permis par label sont à vérifier dans la liste des intrants œnologiques bio de l'INAO et dans ton cahier des charges.</p>
     <div class="grid">
       <div><label for="k_dose">Dose (g/hL)</label><input type="text" inputmode="decimal" id="k_dose" value="30"></div>
-      <div><label for="k_vol">Volume à traiter (L)</label><input type="text" inputmode="decimal" id="k_vol" value="2000"></div>
+      <div><label for="k_vol">Volume à traiter</label><div class="volrow"><input type="text" inputmode="decimal" id="k_vol" value="20"><select id="k_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
       <div><label for="k_conc">Concentration de la préparation (%)<span class="hint">Grammes de produit pour 100 mL de préparation</span></label><input type="text" inputmode="decimal" id="k_conc" value="5"></div>
     </div>
     <div class="result" id="k_out" aria-live="polite"></div>
@@ -315,7 +313,8 @@ footer{max-width:880px;margin:0 auto;padding:0 var(--s4) var(--s7);font-size:14p
 </main>
 
 <footer>
-  <p>Version 1.1, novembre 2026. Outil d'aide au calcul fourni gratuitement, sans garantie : le vigneron reste responsable de ses pratiques et de ses déclarations. Les règles d'appellation (Beaujolais-Villages, Régnié) ne sont pas encore intégrées.</p>
+  <p><strong>À savoir avant d'utiliser les résultats.</strong> Ces outils aident à calculer, à compter et à vérifier, ils ne recommandent aucun traitement. Les règles des labels changent d'une campagne à l'autre : chaque limite affichée porte sa source et sa date de vérification, et ton organisme certificateur reste la référence. Outil fourni gratuitement, sans garantie : le vigneron reste responsable de ses pratiques et de ses déclarations. Gratuit, sans compte : ce que tu saisis reste sur ton appareil et n'est envoyé nulle part.</p>
+  <p>Version 1.1, novembre 2026.</p>
 </footer>
 
 <script>
@@ -527,7 +526,7 @@ function calcSulf(){
   var mode = $("s_mode").value;
   $("s_solbox").hidden = (mode !== "sol");
   $("s_pdrbox").hidden = (mode !== "pdr");
-  var vol = num("s_vol"), dose = num("s_dose");
+  var vol = num("s_vol") * ($("s_vu").value === "hl" ? 100 : 1), dose = num("s_dose");
   if(!ok(vol, dose)){ need("s_out","Entre un volume et une dose supérieurs à zéro."); }
   else if(mode === "sol"){
     var conc = num("s_conc");
@@ -545,9 +544,8 @@ function calcSulf(){
       msg("s_out",'<p class="big">'+fmt(g,1)+' g de métabisulfite</p><p>Pour apporter '+fmt(dose,1)+' mg/L de SO2 à '+fmt(vol,0)+' L, soit '+fmt(dose*vol/1000,1)+' g de SO2 au total.</p>');
     }
   }
-  var color = $("s_color").value, sugar = num("s_sugar");
+  var color = $("s_color").value, sugar = 1;
   $("s_elevbox").hidden = !(LABEL === "biodyvin" && color === "rouge");
-  if(isNaN(sugar) || sugar < 0){ need("s_margin","Entre la teneur en sucres (0 si le vin est sec)."); return; }
   var lim = so2Limit(LABEL, color, sugar, $("s_elev").checked);
   if(lim.value === null){ msg("s_margin",'<p class="mut">Limite non renseignée pour ce cas. '+(lim.note||"")+'</p>'); return; }
   var tot = num("s_total");
@@ -620,7 +618,7 @@ function calcMout(){
 
 /* ===== Collage ===== */
 function calcCollage(){
-  var d=num("k_dose"), v=num("k_vol"), c=num("k_conc");
+  var d=num("k_dose"), v=num("k_vol") * ($("k_vu").value === "hl" ? 100 : 1), c=num("k_conc");
   if(!ok(d,v)){ need("k_out","Entre une dose et un volume supérieurs à zéro."); return; }
   var r = collage(d,v,c);
   var out = '<p class="big">'+(r.m>=1000 ? fmt(r.m/1000,2)+' kg' : fmt(r.m,0)+' g')+' de produit</p><p>Pour '+fmt(d,1)+' g/hL sur '+fmt(v,0)+' L.</p>';
