@@ -262,6 +262,14 @@ footer p{margin:0 0 var(--s2)}
     </div>
 
     <div class="card">
+      <h3 style="margin-top:0">Synchronisation Google Drive</h3>
+      <p class="note">Garde les mêmes données sur ton téléphone et ton ordinateur. Elles sont écrites dans un dossier caché de ton propre Drive, que seule cette appli peut lire : elles ne passent par aucun autre serveur. Tant que tu n'actives pas la synchro, rien n'est envoyé. À chaque nouvelle session, une fenêtre Google s'ouvre : appuie sur le bouton ci-dessous.</p>
+      <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button></div>
+      <p class="note" id="gd_last"></p>
+      <p class="note" id="gd_msg" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
       <h3 style="margin-top:0">Sauvegarde et restauration</h3>
       <p class="note">Tes données sont stockées dans ce navigateur. Elles peuvent disparaître si tu vides les données du site ou si tu changes d'appareil : exporte régulièrement, et surtout après chaque saisie importante.</p>
       <div class="actions">
@@ -581,6 +589,42 @@ function cleanImport(obj){
   }
   return out;
 }
+/* Fusion de deux jeux de données (synchronisation). Identifiants uniques, date de modification (maj, ISO), pierres tombales (tomb) pour les suppressions.
+   Le plus récent gagne, à égalité on garde la version locale. Une suppression gagne si elle est au moins aussi récente que la ligne. */
+function newerThan(a, b){ return String(a||"") > String(b||""); }
+function cleanTomb(list){
+  var out = [], lim = new Date(Date.now() - 365*24*3600*1000).toISOString();
+  (Array.isArray(list) ? list : []).forEach(function(t){
+    if(t && typeof t.id === "string" && typeof t.maj === "string" && t.maj > lim) out.push({id:t.id.slice(0,40), maj:t.maj.slice(0,30)});
+  });
+  return out;
+}
+function mergeData(L, R){
+  var tomb = {};
+  [L.tomb, R.tomb].forEach(function(list){ (list||[]).forEach(function(t){ if(!(t.id in tomb) || newerThan(t.maj, tomb[t.id])) tomb[t.id] = t.maj; }); });
+  var pm = {}, order = [];
+  function add(p){
+    var cur = pm[p.id];
+    if(!cur){ cur = pm[p.id] = {id:p.id, nom:p.nom, ha:p.ha, maj:p.maj||"", applis:{}, ord:[]}; order.push(p.id); }
+    else if(newerThan(p.maj, cur.maj)){ cur.nom = p.nom; cur.ha = p.ha; cur.maj = p.maj; }
+    (p.applis||[]).forEach(function(e){
+      var c = cur.applis[e.id];
+      if(!c){ cur.applis[e.id] = e; cur.ord.push(e.id); }
+      else if(newerThan(e.maj, c.maj)) cur.applis[e.id] = e;
+    });
+  }
+  (L.parcelles||[]).forEach(add); (R.parcelles||[]).forEach(add);
+  var out = [];
+  order.forEach(function(id){
+    var p = pm[id];
+    if((id in tomb) && !newerThan(p.maj, tomb[id])) return;
+    var ap = [];
+    p.ord.forEach(function(aid){ var e = p.applis[aid]; if((aid in tomb) && !newerThan(e.maj, tomb[aid])) return; ap.push(e); });
+    out.push({id:p.id, nom:p.nom, ha:p.ha, maj:p.maj, applis:ap});
+  });
+  var tl = []; Object.keys(tomb).forEach(function(id){ tl.push({id:id, maj:tomb[id]}); });
+  return {parcelles:out, tomb:cleanTomb(tl)};
+}
 /* ===== END CALC ===== */
 
 var SOURCES = [
@@ -620,10 +664,11 @@ var store = {
 };
 
 var LABEL = "bio";
-var DATA = {parcelles:[]};
+var DATA = {parcelles:[], tomb:[]};
 var pendingDeletePar = null, pendingImport = null;
 
 function loadData(){
+  try { DATA.tomb = cleanTomb(JSON.parse(store.get("chai_tomb") || "[]")); } catch(e){ DATA.tomb = []; }
   var raw = store.get("chai_cuivre");
   if(!raw) return;
   try {
@@ -631,7 +676,11 @@ function loadData(){
     if(c) DATA.parcelles = c;
   } catch(e){}
 }
-function saveData(){ store.set("chai_cuivre", JSON.stringify({parcelles: DATA.parcelles})); }
+function saveData(noSync){
+  store.set("chai_cuivre", JSON.stringify({parcelles: DATA.parcelles}));
+  store.set("chai_tomb", JSON.stringify(DATA.tomb));
+  if(!noSync) gdAuto();
+}
 
 /* ===== Navigation et label ===== */
 function buildTabs(){
@@ -971,9 +1020,9 @@ function onCuivreClick(ev){
   var b = ev.target.closest("button[data-act]");
   if(!b) return;
   var act = b.dataset.act, p = findPar(b.dataset.p);
-  if(act === "dela" && p){ p.applis = p.applis.filter(function(e){ return e.id !== b.dataset.a; }); saveData(); renderCuivre(); }
+  if(act === "dela" && p){ p.applis = p.applis.filter(function(e){ return e.id !== b.dataset.a; }); DATA.tomb.push({id:b.dataset.a, maj:new Date().toISOString()}); saveData(); renderCuivre(); }
   if(act === "delp" && p){
-    if(pendingDeletePar === p.id){ DATA.parcelles = DATA.parcelles.filter(function(x){ return x.id !== p.id; }); pendingDeletePar = null; saveData(); }
+    if(pendingDeletePar === p.id){ DATA.parcelles = DATA.parcelles.filter(function(x){ return x.id !== p.id; }); DATA.tomb.push({id:p.id, maj:new Date().toISOString()}); pendingDeletePar = null; saveData(); }
     else { pendingDeletePar = p.id; }
     renderCuivre();
   }
@@ -981,7 +1030,7 @@ function onCuivreClick(ev){
 
 /* Sauvegarde */
 function exportJSON(){
-  return JSON.stringify({app:"outils-de-chai", version:2, exporte:new Date().toISOString(), parcelles:DATA.parcelles}, null, 2);
+  return JSON.stringify({app:"outils-de-chai", version:2, exporte:new Date().toISOString(), parcelles:DATA.parcelles, tomb:DATA.tomb}, null, 2);
 }
 function doExport(){
   var txt = exportJSON();
@@ -1033,6 +1082,96 @@ function calcDose(){
 }
 
 /* ===== Initialisation ===== */
+/* ===== Synchronisation Google Drive (dossier privé de l'appli) ===== */
+var GD_CLIENT_ID = "71447950925-sfo5bbbc7bvmtghfi3tbqjag2b7p4d21.apps.googleusercontent.com";
+var GD_SCOPE = "https://www.googleapis.com/auth/drive.appdata", GD_FILE = "chai-traitements.json";
+var GD = {token:null, exp:0, busy:false, client:null, cb:null, cbErr:null, timer:null};
+function gdLib(){
+  return new Promise(function(res, rej){
+    if(window.google && window.google.accounts && window.google.accounts.oauth2) return res();
+    var sc = document.createElement("script");
+    sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+    sc.onload = function(){ res(); };
+    sc.onerror = function(){ rej(new Error("lib")); };
+    document.head.appendChild(sc);
+  });
+}
+function gdToken(){
+  if(GD.token && Date.now() < GD.exp - 60000) return Promise.resolve(GD.token);
+  return gdLib().then(function(){
+    return new Promise(function(res, rej){
+      if(!GD.client){
+        GD.client = window.google.accounts.oauth2.initTokenClient({client_id:GD_CLIENT_ID, scope:GD_SCOPE,
+          callback:function(r){ if(GD.cb) GD.cb(r); }, error_callback:function(e){ if(GD.cbErr) GD.cbErr(e); }});
+      }
+      GD.cb = function(r){
+        if(r && r.access_token){ GD.token = r.access_token; GD.exp = Date.now() + (Number(r.expires_in)||3600)*1000; store.set("chai_gd","1"); res(GD.token); }
+        else rej(new Error((r && r.error) || "refus"));
+      };
+      GD.cbErr = function(e){ rej(new Error((e && e.type) || "refus")); };
+      GD.client.requestAccessToken({});
+    });
+  });
+}
+function gdApi(url, opts, token){
+  opts = opts || {}; opts.headers = opts.headers || {}; opts.headers.Authorization = "Bearer "+token;
+  return fetch(url, opts).then(function(r){
+    if(!r.ok){ var e = new Error("http"); e.status = r.status; throw e; }
+    return r;
+  });
+}
+function gdRemote(token){
+  var q = encodeURIComponent("name='"+GD_FILE+"'");
+  return gdApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=10&fields=files(id)&q="+q, {}, token).then(function(r){ return r.json(); }).then(function(j){
+    var f = j.files && j.files[0];
+    if(!f) return {id:null, data:null};
+    return gdApi("https://www.googleapis.com/drive/v3/files/"+f.id+"?alt=media", {}, token).then(function(r){ return r.text(); }).then(function(t){
+      var o = null; try { o = JSON.parse(t); } catch(e){}
+      var c = cleanImport(o);
+      return {id:f.id, data:(c ? {parcelles:c, tomb:cleanTomb(o.tomb)} : {parcelles:[], tomb:[]})};
+    });
+  });
+}
+function gdUpload(token, id, payload){
+  var body = JSON.stringify(payload);
+  if(id) return gdApi("https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media", {method:"PATCH", headers:{"Content-Type":"application/json"}, body:body}, token);
+  var bd = "chai"+uid(), meta = JSON.stringify({name:GD_FILE, parents:["appDataFolder"]});
+  var mp = "--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+bd+"--";
+  return gdApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {method:"POST", headers:{"Content-Type":"multipart/related; boundary="+bd}, body:mp}, token);
+}
+function gdStatus(html, bad){ var m = $("gd_msg"); m.innerHTML = html; m.className = bad ? "warnbox" : "note"; }
+function renderGd(){
+  var on = store.get("chai_gd") === "1", last = store.get("chai_gdlast");
+  $("gd_btn").textContent = on ? "Synchroniser maintenant" : "Activer la synchronisation Google Drive";
+  $("gd_last").textContent = last ? "Dernière synchronisation : "+new Date(last).toLocaleString("fr-FR")+"." : (on ? "Pas encore synchronisé sur cet appareil." : "Non activée : rien n'est envoyé.");
+}
+function gdSync(){
+  if(GD.busy) return Promise.resolve();
+  GD.busy = true; gdStatus("Synchronisation en cours...", false);
+  return gdToken().then(function(token){
+    return gdRemote(token).then(function(rem){
+      var m = mergeData({parcelles:DATA.parcelles, tomb:DATA.tomb}, rem.data || {parcelles:[], tomb:[]});
+      DATA.parcelles = m.parcelles; DATA.tomb = m.tomb; saveData(true);
+      return gdUpload(token, rem.id, {app:"outils-de-chai", version:2, maj:new Date().toISOString(), parcelles:m.parcelles, tomb:m.tomb}).then(function(){ return m; });
+    });
+  }).then(function(){
+    store.set("chai_gdlast", new Date().toISOString());
+    gdStatus("Synchronisé avec ton Drive.", false); renderGd(); renderCuivre();
+  }).catch(function(e){
+    if(e && e.status === 401) GD.token = null;
+    var t = "La synchronisation a échoué. Tes données locales sont intactes.";
+    if(e && e.message === "lib") t = "Impossible de joindre Google (connexion ?). Tes données locales sont intactes.";
+    else if(e && e.status === 401) t = "La connexion Google a expiré : appuie à nouveau sur le bouton.";
+    else if(e && e.status === 403) t = "Google a refusé l'accès (compte non autorisé pour ce test, ou accès Drive refusé). Tes données locales sont intactes.";
+    else if(e && e.message && e.message !== "http") t = "Connexion Google annulée ou refusée. Tes données locales sont intactes.";
+    gdStatus(t, true);
+  }).then(function(){ GD.busy = false; });
+}
+function gdAuto(){
+  if(!GD.token || Date.now() >= GD.exp - 60000) return;
+  clearTimeout(GD.timer); GD.timer = setTimeout(function(){ gdSync(); }, 1500);
+}
+
 function init(){
   buildTabs(); buildAssemblage(); buildYears(); loadData();
   $("ca_date").value = todayISO();
@@ -1061,6 +1200,9 @@ function init(){
   $("bk_import").addEventListener("click", function(){ prepImport($("bk_text").value); });
   $("bk_file").addEventListener("change", onFile);
   $("bk_confirm").addEventListener("click", confirmImport);
+  $("gd_btn").addEventListener("click", gdSync);
+  renderGd();
+  if(store.get("chai_gd") === "1") gdLib().catch(function(){});
   Object.keys(map).forEach(function(k){ map[k](); });
   var saved = store.get("chai_label");
   setLabel(LABELS[saved] ? saved : "bio", false);
