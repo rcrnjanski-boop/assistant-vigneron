@@ -25,7 +25,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Work Sans",syst
 a{color:var(--terra)}
 header.top{max-width:880px;margin:0 auto;padding:var(--s6) var(--s4) var(--s3);display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
 header.top h1{margin:0}
-.syncchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:500;padding:6px 12px;min-height:36px;border-radius:999px;cursor:pointer;text-align:left}
+@media (max-width:600px){header.top{flex-direction:column;align-items:flex-start;gap:var(--s3)}}
+.syncchip{flex:0 1 auto;max-width:100%;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:500;padding:6px 12px;min-height:36px;border-radius:999px;cursor:pointer;text-align:left}
 .syncchip::before{content:"";width:9px;height:9px;border-radius:50%;background:#a99b8c;flex:0 0 9px}
 .syncchip[data-s="ok"]::before{background:var(--ok)} .syncchip[data-s="warn"]::before{background:var(--warn)} .syncchip[data-s="busy"]::before{background:var(--sage)}
 .kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--sage);font-weight:600;margin:0 0 var(--s2)}
@@ -1191,10 +1192,10 @@ function renderChip(){
   var c = $("syncchip"), on = store.get("chai_gd") === "1", last = store.get("chai_gdlast"), live = GD.token && Date.now() < GD.exp - 60000, t, st;
   if(!on){ st = "off"; t = "Synchro Drive : activer"; }
   else if(GD.busy){ st = "busy"; t = "Synchronisation..."; }
-  else if(GD.err){ st = "warn"; t = "Synchro en échec : réessayer"; }
-  else if(!live){ st = "warn"; t = "Appuie pour synchroniser" + (last ? " (dernière : "+ago(last)+")" : ""); }
+  else if(GD.err){ st = "warn"; t = "Échec : réessayer"; }
+  else if(!live){ st = "warn"; t = "Synchroniser" + (last ? " (dernière "+ago(last)+")" : ""); }
   else { st = "ok"; t = "Synchronisé" + (last ? " "+ago(last) : ""); }
-  c.setAttribute("data-s", st); c.textContent = t;
+  c.setAttribute("data-s", st); c.textContent = t; c.title = (st === "warn" && !GD.err) ? "La session Google a expiré : appuie pour te reconnecter et synchroniser." : "";
 }
 function onChip(){
   if(store.get("chai_gd") !== "1"){
