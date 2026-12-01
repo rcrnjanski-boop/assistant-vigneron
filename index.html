@@ -1137,7 +1137,7 @@ function gdLib(){
     document.head.appendChild(sc);
   });
 }
-function gdToken(){
+function gdToken(silent){
   if(GD.token && Date.now() < GD.exp - 60000) return Promise.resolve(GD.token);
   return gdLib().then(function(){
     return new Promise(function(res, rej){
@@ -1150,7 +1150,8 @@ function gdToken(){
         else rej(new Error((r && r.error) || "refus"));
       };
       GD.cbErr = function(e){ rej(new Error((e && e.type) || "refus")); };
-      GD.client.requestAccessToken({});
+      GD.client.requestAccessToken(silent ? {prompt:"none"} : {});
+      if(silent) setTimeout(function(){ rej(new Error("delai")); }, 8000);
     });
   });
 }
@@ -1234,6 +1235,14 @@ function gdSync(){
     GD.err = true; gdStatus(t, true);
   }).then(function(){ GD.busy = false; renderChip(); });
 }
+/* Renouvellement silencieux : sans clic, Google peut rendre un jeton si la session Google est ouverte et l'accès déjà accordé. Sinon on ne fait rien, sans message d'erreur. */
+var gdSilentAt = 0;
+function gdSilent(){
+  if(store.get("chai_gd") !== "1" || GD.busy || (GD.token && Date.now() < GD.exp - 60000)) return;
+  if(Date.now() - gdSilentAt < 600000) return;
+  gdSilentAt = Date.now();
+  gdToken(true).then(function(){ renderChip(); return gdSync(); }).catch(function(){});
+}
 function gdAuto(){
   if(!GD.token || Date.now() >= GD.exp - 60000) return;
   clearTimeout(GD.timer); GD.timer = setTimeout(function(){ gdSync(); }, 1500);
@@ -1271,7 +1280,8 @@ function init(){
   $("gd_btn").addEventListener("click", gdSync);
   $("syncchip").addEventListener("click", onChip);
   renderGd(); renderChip(); setInterval(renderChip, 60000);
-  if(store.get("chai_gd") === "1") gdLib().catch(function(){});
+  if(store.get("chai_gd") === "1") gdLib().then(gdSilent).catch(function(){});
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") gdSilent(); });
   Object.keys(map).forEach(function(k){ map[k](); });
   var saved = store.get("chai_label");
   setLabel(LABELS[saved] ? saved : "bio", false);
