@@ -47,7 +47,7 @@ nav.tabs .div{flex:0 0 1px;background:#cdbfae;margin:6px 4px}
 details>summary{min-height:32px}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px}
 .fold>summary::-webkit-details-marker{display:none}
-.fold>summary::before{content:"\25B8";display:inline-block;width:14px;color:var(--ink2);font-size:16px;transition:transform .15s}
+.fold>summary::before{content:"";flex:0 0 auto;width:0;height:0;border-left:8px solid var(--ink2);border-top:5px solid transparent;border-bottom:5px solid transparent;margin-right:2px;transition:transform .15s}
 .fold[open]>summary::before{transform:rotate(90deg)}
 .fold[open]>summary{margin-bottom:var(--s3)}
 .fold>summary .sm{font-family:inherit;font-weight:400;font-size:13px;color:var(--ink2)}
@@ -383,7 +383,7 @@ footer p{margin:0 0 var(--s2)}
 
 <!-- OUTILS -->
 <section class="panel" id="p-outils" aria-label="Outils de calcul">
-<details class="tool" id="p-sulfitage"><summary>Sulfitage</summary>
+<details class="tool fold" id="p-sulfitage"><summary>Sulfitage</summary>
   <div class="card">
     <p class="note">Quantité de solution de SO2 ou de métabisulfite pour atteindre une dose, puis marge restante par rapport à la limite de SO2 total de ton label (<strong class="curlabel"></strong>, réglable en haut de page).</p>
     <div class="grid">
@@ -408,7 +408,7 @@ footer p{margin:0 0 var(--s2)}
     <div class="result" id="s_margin" aria-live="polite"></div>
   </div>
 </details>
-<details class="tool" id="p-acid"><summary>Acidification</summary>
+<details class="tool fold" id="p-acid"><summary>Acidification</summary>
   <div class="card">
     <p class="note">Quantité d'acide à ajouter pour passer d'une acidité totale à une autre. Le calcul passe par les équivalents (meq/L), parce que les acides n'ont pas le même nombre de fonctions acides : l'acide tartrique en a deux, l'acide lactique une seule, et l'acidité « en acide sulfurique » est aussi comptée pour deux.</p>
     <div class="grid">
@@ -434,14 +434,14 @@ footer p{margin:0 0 var(--s2)}
     </ul>
   </div>
 </details>
-<details class="tool" id="p-assemblage"><summary>Assemblage</summary>
+<details class="tool fold" id="p-assemblage"><summary>Assemblage</summary>
   <div class="card">
     <p class="note">Jusqu'à 8 lots. Le titre alcoométrique final est la moyenne pondérée par les volumes. La contraction de volume due au mélange est négligée.</p>
     <div class="rows" id="a_rows"></div>
     <div class="result" id="a_out" aria-live="polite"></div>
   </div>
 </details>
-<details class="tool" id="p-croix"><summary>Produit en croix</summary>
+<details class="tool fold" id="p-croix"><summary>Produit en croix</summary>
   <div class="card">
     <p class="note">Mélange de deux liquides pour viser un titre (alcool, SO2, sucres, une concentration quelconque). Pour diluer, mets 0 pour l'eau.</p>
     <div class="grid">
@@ -454,7 +454,7 @@ footer p{margin:0 0 var(--s2)}
     <p class="note">Les mélanges eau et alcool se contractent : le volume obtenu est un peu inférieur à la somme des volumes.</p>
   </div>
 </details>
-<details class="tool" id="p-mout"><summary>Densité, sucres et alcool probable</summary>
+<details class="tool fold" id="p-mout"><summary>Densité, sucres et alcool probable</summary>
   <div class="card">
     <p class="note">Choisis ce que ton appareil te donne : le reste s'affiche, par interpolation de la table OIV des moûts de raisin, exprimée en densité. Valable de 1,039 à 1,100.</p>
     <div class="grid">
@@ -469,7 +469,7 @@ footer p{margin:0 0 var(--s2)}
     <p class="note">Le résultat est une estimation : le rendement réel en alcool dépend de la fermentation.</p>
   </div>
 </details>
-<details class="tool" id="p-collage"><summary>Collage et préparation d'un produit</summary>
+<details class="tool fold" id="p-collage"><summary>Collage et préparation d'un produit</summary>
   <div class="card">
     <p class="note">Masse de produit à partir d'une dose en g/hL, et volume de préparation selon la concentration choisie. Le choix du produit et de la dose reste le tien. Les produits permis par label sont à vérifier dans la liste des intrants œnologiques bio de l'INAO et dans ton cahier des charges.</p>
     <div class="grid">
