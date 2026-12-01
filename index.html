@@ -43,6 +43,16 @@ h3{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:var(
 .subtabs button[aria-pressed="true"]{background:var(--sage);border-color:var(--sage);color:#fff}
 nav.tabs .div{flex:0 0 1px;background:#cdbfae;margin:6px 4px}
 details>summary{min-height:32px}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"\25B8";display:inline-block;width:14px;color:var(--ink2);font-size:16px;transition:transform .15s}
+.fold[open]>summary::before{transform:rotate(90deg)}
+.fold[open]>summary{margin-bottom:var(--s3)}
+.fold>summary .sm{font-family:inherit;font-weight:400;font-size:13px;color:var(--ink2)}
+.tool{margin-bottom:var(--s3)}
+.tool>summary{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:var(--s3) var(--s5);min-height:56px}
+.tool[open]>summary{margin-bottom:var(--s3)}
+@media (max-width:560px){.tool>summary{padding:var(--s3) var(--s4)}}
 .pitem{border-bottom:1px solid var(--line)}
 .pitem:last-child{border-bottom:0}
 .pitem>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 0 6px;min-height:48px}
@@ -135,62 +145,7 @@ footer p{margin:0 0 var(--s2)}
 </nav>
 
 <main>
-<!-- SULFITAGE -->
-<section class="panel" id="p-sulfitage" aria-labelledby="h-sulfitage">
-  <div class="card">
-    <h2 id="h-sulfitage">Sulfitage</h2>
-    <p class="note">Quantité de solution de SO2 ou de métabisulfite pour atteindre une dose, puis marge restante par rapport à la limite de SO2 total de ton label (<strong class="curlabel"></strong>, réglable en haut de page).</p>
-    <div class="grid">
-      <div><label for="s_vol">Volume à sulfiter</label><div class="volrow"><input type="text" inputmode="decimal" id="s_vol" value="10"><select id="s_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
-      <div><label for="s_dose">Dose de SO2 à ajouter<span class="hint">1 g/hL = 10 mg/L</span></label><div class="volrow"><input type="text" inputmode="decimal" id="s_dose" value="3"><select id="s_du" aria-label="Unité de la dose"><option value="mgl" selected>mg/L</option><option value="ghl">g/hL</option></select></div></div>
-      <div><label for="s_mode">Produit utilisé</label>
-        <select id="s_mode"><option value="sol">Solution de SO2</option><option value="pdr">Métabisulfite de potassium (poudre)</option></select></div>
-      <div id="s_solbox"><label for="s_conc">Titre de la solution (g/L de SO2)<span class="hint">Une solution à 5 % contient 50 g/L</span></label><input type="text" inputmode="decimal" id="s_conc" value="50"></div>
-      <div id="s_pdrbox" hidden><label for="s_pure">SO2 libéré par la poudre (%)<span class="hint">Valeur théorique du métabisulfite de potassium : 57,6 %. Prends celle de ton étiquette si elle diffère.</span></label><input type="text" inputmode="decimal" id="s_pure" value="57"></div>
-    </div>
-    <div class="result" id="s_out" aria-live="polite"></div>
-  </div>
-  <div class="card">
-    <h3 style="margin-top:0">Marge par rapport à la limite de ton label</h3>
-    <p class="note">Calculée pour un vin sec (moins de 2 g/L de sucres).</p>
-    <div class="grid">
-      <div><label for="s_color">Type de vin</label>
-        <select id="s_color"><option value="rouge">Rouge</option><option value="blanc">Blanc ou rosé</option></select></div>
-      <div><label for="s_total">SO2 total mesuré avant ajout (mg/L)<span class="hint">Laisse vide si tu ne l'as pas</span></label><input type="text" inputmode="decimal" id="s_total" value=""></div>
-    </div>
-    <div class="check" id="s_elevbox" hidden><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="s_elev"> Élevage de plus de 9 mois (Biodyvin)</label></div>
-    <div class="result" id="s_margin" aria-live="polite"></div>
-  </div>
-</section>
 
-<!-- ACIDIFICATION -->
-<section class="panel" id="p-acid" aria-labelledby="h-acid">
-  <div class="card">
-    <h2 id="h-acid">Acidification</h2>
-    <p class="note">Quantité d'acide à ajouter pour passer d'une acidité totale à une autre. Le calcul passe par les équivalents (meq/L), parce que les acides n'ont pas le même nombre de fonctions acides : l'acide tartrique en a deux, l'acide lactique une seule, et l'acidité « en acide sulfurique » est aussi comptée pour deux.</p>
-    <div class="grid">
-      <div><label for="ac_vol">Volume à acidifier</label><div class="volrow"><input type="text" inputmode="decimal" id="ac_vol" value="10"><select id="ac_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
-      <div><label for="ac_unit">Unité de ton analyse<span class="hint">Les labos français donnent souvent des g/L en H2SO4</span></label>
-        <select id="ac_unit"><option value="h2so4" selected>g/L en acide sulfurique (H2SO4)</option><option value="tart">g/L en acide tartrique</option><option value="meq">meq/L</option></select></div>
-      <div><label for="ac_now">Acidité totale actuelle</label><input type="text" inputmode="decimal" id="ac_now" value="3,5"></div>
-      <div><label for="ac_target">Acidité totale visée</label><input type="text" inputmode="decimal" id="ac_target" value="4"></div>
-      <div><label for="ac_acid">Acide utilisé<span class="hint">Le malique n'est pas autorisé en bio UE</span></label>
-        <select id="ac_acid"><option value="tart" selected>Acide tartrique L(+) (2 fonctions acides)</option><option value="lact">Acide lactique (1 fonction acide)</option></select></div>
-      <div><label for="ac_titre">Titre du produit (%)<span class="hint">Poudre tartrique : 100. Lactique liquide : souvent 80, lis ton étiquette.</span></label><input type="text" inputmode="decimal" id="ac_titre" value="100"></div>
-    </div>
-    <div class="result" id="ac_out" aria-live="polite"></div>
-  </div>
-  <div class="card">
-    <h3 style="margin-top:0">Pièges d'unités</h3>
-    <ul class="tight">
-      <li>1 g/L en H2SO4 vaut 1,53 g/L en acide tartrique, et 20,4 meq/L. Confondre les deux revient à ajouter 53 % d'acide en trop ou en moins.</li>
-      <li>Un meq/L demande 75 mg/L d'acide tartrique mais 90 mg/L d'acide lactique : à acidité égale, il faut plus de lactique.</li>
-      <li>L'acide L-malique n'est pas autorisé en bio européen (ni l'acidification par électromembrane) : il n'est donc pas proposé ici.</li>
-      <li>1 g/L = 100 g/hL. Une dose de 1,5 g/L est donc de 150 g/hL.</li>
-      <li>Ce calcul porte sur l'acidité totale. L'effet sur le pH dépend du vin (tartrate de potassium, tampon) : fais un essai sur un petit volume avant d'ajouter à la cuve.</li>
-    </ul>
-  </div>
-</section>
 
 <!-- CUIVRE -->
 <section class="panel" id="p-cuivre" aria-labelledby="h-cuivre">
@@ -208,9 +163,9 @@ footer p{margin:0 0 var(--s2)}
   <div class="cusec" id="cs-resume">
     <div id="cu_backupwarn" class="warnbox" hidden></div>
     <div class="card" style="padding-bottom:var(--s4)">
-      <div class="grid"><div><label for="cu_year">Année de référence</label><select id="cu_year"></select></div></div>
+      <div class="grid"><div><label for="cu_year">Campagne</label><select id="cu_year"></select></div></div>
       <details style="margin-top:var(--s3)"><summary class="note" style="cursor:pointer">Comment c'est calculé</summary>
-        <p class="note">Les 7 années sont comptées en années civiles glissantes : c'est un indicateur, pas une attestation de conformité, à faire valider auprès de ton certificateur. Les produits à mention Spe1 ne se lissent pas et plafonnent à 4 kg de cuivre par hectare et par an : coche-les à la saisie. Tes données restent dans ce navigateur : pense à exporter une sauvegarde (onglet Données).</p>
+        <p class="note">La campagne est l'année civile affichée : la liste ne montre que les traitements de cette année, et le cumul de cuivre compte les 7 années jusqu'à celle-ci incluse (années civiles glissantes). C'est un indicateur : c'est un indicateur, pas une attestation de conformité, à faire valider auprès de ton certificateur. Les produits à mention Spe1 ne se lissent pas et plafonnent à 4 kg de cuivre par hectare et par an : coche-les à la saisie. Tes données restent dans ce navigateur : pense à exporter une sauvegarde (onglet Données).</p>
       </details>
     </div>
     <div id="cu_list"></div>
@@ -256,7 +211,15 @@ footer p{margin:0 0 var(--s2)}
 
   <div class="cusec" id="cs-donnees" hidden>
     <div class="card">
-      <h3 style="margin-top:0">Saisir le total d'une année passée</h3>
+      <h3 style="margin-top:0">Synchronisation Google Drive</h3>
+      <p class="note">Garde les mêmes données sur ton téléphone et ton ordinateur. Elles sont écrites dans un dossier caché de ton propre Drive, que seule cette appli peut lire : elles ne passent par aucun autre serveur. Tant que tu n'actives pas la synchro, rien n'est envoyé. À chaque nouvelle session, une fenêtre Google s'ouvre : appuie sur le bouton ci-dessous.</p>
+      <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button></div>
+      <p class="note" id="gd_last"></p>
+      <p class="note" id="gd_msg" aria-live="polite"></p>
+    </div>
+
+    <details class="card fold">
+      <summary>Saisir le total d'une année passée</summary>
       <p class="note">Pour démarrer sans ressaisir tous tes traitements : un total par parcelle et par année suffit.</p>
       <div class="grid">
         <div><label for="ct_par">Parcelle</label><select id="ct_par"></select></div>
@@ -265,18 +228,10 @@ footer p{margin:0 0 var(--s2)}
       </div>
       <div class="actions"><button type="button" class="btn" id="ct_add">Enregistrer le total</button></div>
       <p id="ct_msg" class="note" aria-live="polite"></p>
-    </div>
+    </details>
 
-    <div class="card">
-      <h3 style="margin-top:0">Synchronisation Google Drive</h3>
-      <p class="note">Garde les mêmes données sur ton téléphone et ton ordinateur. Elles sont écrites dans un dossier caché de ton propre Drive, que seule cette appli peut lire : elles ne passent par aucun autre serveur. Tant que tu n'actives pas la synchro, rien n'est envoyé. À chaque nouvelle session, une fenêtre Google s'ouvre : appuie sur le bouton ci-dessous.</p>
-      <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button></div>
-      <p class="note" id="gd_last"></p>
-      <p class="note" id="gd_msg" aria-live="polite"></p>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Sauvegarde et restauration</h3>
+    <details class="card fold">
+      <summary>Sauvegarde et restauration</summary>
       <p class="note">Tes données sont stockées dans ce navigateur. Elles peuvent disparaître si tu vides les données du site ou si tu changes d'appareil : exporte régulièrement, et surtout après chaque saisie importante.</p>
       <div class="actions">
         <button type="button" class="btn" id="bk_export">Exporter ma sauvegarde</button>
@@ -294,22 +249,76 @@ footer p{margin:0 0 var(--s2)}
         <button type="button" class="btn danger" id="bk_confirm" hidden>Confirmer : remplacer mes données</button>
       </div>
       <p id="bk_msg" class="note" aria-live="polite"></p>
-    </div>
+    </details>
   </div>
 </section>
 
-<section class="panel" id="p-assemblage" aria-labelledby="h-assemblage">
+
+
+
+
+<!-- OUTILS -->
+<section class="panel" id="p-outils" aria-label="Outils de calcul">
+<details class="tool" id="p-sulfitage"><summary>Sulfitage</summary>
   <div class="card">
-    <h2 id="h-assemblage">Assemblage</h2>
+    <p class="note">Quantité de solution de SO2 ou de métabisulfite pour atteindre une dose, puis marge restante par rapport à la limite de SO2 total de ton label (<strong class="curlabel"></strong>, réglable en haut de page).</p>
+    <div class="grid">
+      <div><label for="s_vol">Volume à sulfiter</label><div class="volrow"><input type="text" inputmode="decimal" id="s_vol" value="10"><select id="s_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
+      <div><label for="s_dose">Dose de SO2 à ajouter<span class="hint">1 g/hL = 10 mg/L</span></label><div class="volrow"><input type="text" inputmode="decimal" id="s_dose" value="3"><select id="s_du" aria-label="Unité de la dose"><option value="mgl" selected>mg/L</option><option value="ghl">g/hL</option></select></div></div>
+      <div><label for="s_mode">Produit utilisé</label>
+        <select id="s_mode"><option value="sol">Solution de SO2</option><option value="pdr">Métabisulfite de potassium (poudre)</option></select></div>
+      <div id="s_solbox"><label for="s_conc">Titre de la solution (g/L de SO2)<span class="hint">Une solution à 5 % contient 50 g/L</span></label><input type="text" inputmode="decimal" id="s_conc" value="50"></div>
+      <div id="s_pdrbox" hidden><label for="s_pure">SO2 libéré par la poudre (%)<span class="hint">Valeur théorique du métabisulfite de potassium : 57,6 %. Prends celle de ton étiquette si elle diffère.</span></label><input type="text" inputmode="decimal" id="s_pure" value="57"></div>
+    </div>
+    <div class="result" id="s_out" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Marge par rapport à la limite de ton label</h3>
+    <p class="note">Calculée pour un vin sec (moins de 2 g/L de sucres).</p>
+    <div class="grid">
+      <div><label for="s_color">Type de vin</label>
+        <select id="s_color"><option value="rouge">Rouge</option><option value="blanc">Blanc ou rosé</option></select></div>
+      <div><label for="s_total">SO2 total mesuré avant ajout (mg/L)<span class="hint">Laisse vide si tu ne l'as pas</span></label><input type="text" inputmode="decimal" id="s_total" value=""></div>
+    </div>
+    <div class="check" id="s_elevbox" hidden><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="s_elev"> Élevage de plus de 9 mois (Biodyvin)</label></div>
+    <div class="result" id="s_margin" aria-live="polite"></div>
+  </div>
+</details>
+<details class="tool" id="p-acid"><summary>Acidification</summary>
+  <div class="card">
+    <p class="note">Quantité d'acide à ajouter pour passer d'une acidité totale à une autre. Le calcul passe par les équivalents (meq/L), parce que les acides n'ont pas le même nombre de fonctions acides : l'acide tartrique en a deux, l'acide lactique une seule, et l'acidité « en acide sulfurique » est aussi comptée pour deux.</p>
+    <div class="grid">
+      <div><label for="ac_vol">Volume à acidifier</label><div class="volrow"><input type="text" inputmode="decimal" id="ac_vol" value="10"><select id="ac_vu" aria-label="Unité du volume"><option value="hl" selected>hL</option><option value="l">L</option></select></div></div>
+      <div><label for="ac_unit">Unité de ton analyse<span class="hint">Les labos français donnent souvent des g/L en H2SO4</span></label>
+        <select id="ac_unit"><option value="h2so4" selected>g/L en acide sulfurique (H2SO4)</option><option value="tart">g/L en acide tartrique</option><option value="meq">meq/L</option></select></div>
+      <div><label for="ac_now">Acidité totale actuelle</label><input type="text" inputmode="decimal" id="ac_now" value="3,5"></div>
+      <div><label for="ac_target">Acidité totale visée</label><input type="text" inputmode="decimal" id="ac_target" value="4"></div>
+      <div><label for="ac_acid">Acide utilisé<span class="hint">Le malique n'est pas autorisé en bio UE</span></label>
+        <select id="ac_acid"><option value="tart" selected>Acide tartrique L(+) (2 fonctions acides)</option><option value="lact">Acide lactique (1 fonction acide)</option></select></div>
+      <div><label for="ac_titre">Titre du produit (%)<span class="hint">Poudre tartrique : 100. Lactique liquide : souvent 80, lis ton étiquette.</span></label><input type="text" inputmode="decimal" id="ac_titre" value="100"></div>
+    </div>
+    <div class="result" id="ac_out" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Pièges d'unités</h3>
+    <ul class="tight">
+      <li>1 g/L en H2SO4 vaut 1,53 g/L en acide tartrique, et 20,4 meq/L. Confondre les deux revient à ajouter 53 % d'acide en trop ou en moins.</li>
+      <li>Un meq/L demande 75 mg/L d'acide tartrique mais 90 mg/L d'acide lactique : à acidité égale, il faut plus de lactique.</li>
+      <li>L'acide L-malique n'est pas autorisé en bio européen (ni l'acidification par électromembrane) : il n'est donc pas proposé ici.</li>
+      <li>1 g/L = 100 g/hL. Une dose de 1,5 g/L est donc de 150 g/hL.</li>
+      <li>Ce calcul porte sur l'acidité totale. L'effet sur le pH dépend du vin (tartrate de potassium, tampon) : fais un essai sur un petit volume avant d'ajouter à la cuve.</li>
+    </ul>
+  </div>
+</details>
+<details class="tool" id="p-assemblage"><summary>Assemblage</summary>
+  <div class="card">
     <p class="note">Jusqu'à 8 lots. Le titre alcoométrique final est la moyenne pondérée par les volumes. La contraction de volume due au mélange est négligée.</p>
     <div class="rows" id="a_rows"></div>
     <div class="result" id="a_out" aria-live="polite"></div>
   </div>
-</section>
-
-<section class="panel" id="p-croix" aria-labelledby="h-croix">
+</details>
+<details class="tool" id="p-croix"><summary>Produit en croix</summary>
   <div class="card">
-    <h2 id="h-croix">Produit en croix</h2>
     <p class="note">Mélange de deux liquides pour viser un titre (alcool, SO2, sucres, une concentration quelconque). Pour diluer, mets 0 pour l'eau.</p>
     <div class="grid">
       <div><label for="c_a">Titre du liquide A</label><input type="text" inputmode="decimal" id="c_a" value="96"></div>
@@ -320,11 +329,9 @@ footer p{margin:0 0 var(--s2)}
     <div class="result" id="c_out" aria-live="polite"></div>
     <p class="note">Les mélanges eau et alcool se contractent : le volume obtenu est un peu inférieur à la somme des volumes.</p>
   </div>
-</section>
-
-<section class="panel" id="p-mout" aria-labelledby="h-mout">
+</details>
+<details class="tool" id="p-mout"><summary>Densité, sucres et alcool probable</summary>
   <div class="card">
-    <h2 id="h-mout">Densité, sucres et alcool probable</h2>
     <p class="note">Choisis ce que ton appareil te donne : le reste s'affiche, par interpolation de la table OIV des moûts de raisin, exprimée en densité. Valable de 1,039 à 1,100.</p>
     <div class="grid">
       <div><label for="m_mode">Mesure</label>
@@ -337,11 +344,9 @@ footer p{margin:0 0 var(--s2)}
     <div class="result" id="m_out" aria-live="polite"></div>
     <p class="note">Le résultat est une estimation : le rendement réel en alcool dépend de la fermentation.</p>
   </div>
-</section>
-
-<section class="panel" id="p-collage" aria-labelledby="h-collage">
+</details>
+<details class="tool" id="p-collage"><summary>Collage et préparation d'un produit</summary>
   <div class="card">
-    <h2 id="h-collage">Collage et préparation d'un produit</h2>
     <p class="note">Masse de produit à partir d'une dose en g/hL, et volume de préparation selon la concentration choisie. Le choix du produit et de la dose reste le tien. Les produits permis par label sont à vérifier dans la liste des intrants œnologiques bio de l'INAO et dans ton cahier des charges.</p>
     <div class="grid">
       <div><label for="k_dose">Dose (g/hL)</label><input type="text" inputmode="decimal" id="k_dose" value="30"></div>
@@ -350,12 +355,13 @@ footer p{margin:0 0 var(--s2)}
     </div>
     <div class="result" id="k_out" aria-live="polite"></div>
   </div>
+</details>
 </section>
 
 <!-- LIMITES -->
-<section class="panel" id="p-limites" aria-labelledby="h-limites">
-  <div class="card">
-    <h2 id="h-limites">Limites par label</h2>
+<section class="panel" id="p-limites" aria-label="Limites et sources">
+  <details class="card fold">
+    <summary>Limites par label</summary>
     <p class="note">SO2 total maximal dans le vin, en mg/L, selon la teneur en sucres fermentescibles (glucose plus fructose). Vérifié le <span id="l_date"></span>. Affichage : <strong class="curlabel"></strong> et le plancher légal bio UE.</p>
     <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="l_all"> Afficher les trois labels</label></div>
     <h3>Vins rouges</h3>
@@ -363,10 +369,10 @@ footer p{margin:0 0 var(--s2)}
     <h3>Vins blancs et rosés</h3>
     <div class="tablewrap"><table id="l_white"></table></div>
     <p class="note" style="margin-top:16px">Demeter prévoit aussi une limite dérogatoire, non reprise ici : consulte la fiche Demeter et ton certificateur. Biodyvin : valeurs du cahier des charges de novembre 2024, sucres comptés à 5 g/L ; le coefficient « élevage » s'applique aux vins gardés plus de 9 mois.</p>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2>Cuivre en vigne</h2>
+  <details class="card fold">
+    <summary>Cuivre en vigne</summary>
     <p class="note">La règle dépend du produit utilisé. Source principale : note de synthèse Vignevin du 27 mai 2026.</p>
     <div class="cols2">
       <div>
@@ -388,12 +394,12 @@ footer p{margin:0 0 var(--s2)}
       </div>
     </div>
     <p class="note">Vérifie toujours le statut exact de ta spécialité sur E-Phy avant la campagne : ces règles ont bougé en cours d'année.</p>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2>Sources</h2>
+  <details class="card fold">
+    <summary>Sources</summary>
     <ul class="tight" id="l_src"></ul>
-  </div>
+  </details>
 </section>
 </main>
 
@@ -673,9 +679,9 @@ var SOURCES = [
 ];
 
 var TABS = [
-  ["cuivre","Traitements"],["sulfitage","Sulfitage"],["acid","Acidification"],["assemblage","Assemblage"],
-  ["mout","Densité et alcool"],["collage","Collage"],["croix","Produit en croix"],["limites","Limites et sources"]
+  ["cuivre","Traitements"],["outils","Outils de calcul"],["limites","Limites et sources"]
 ];
+var TOOLS = ["sulfitage","acid","assemblage","mout","collage","croix"];
 var LABELS = {bio:"Bio UE", demeter:"Demeter", biodyvin:"Biodyvin"};
 
 /* ===== Utilitaires ===== */
@@ -720,12 +726,23 @@ function buildTabs(){
   $("tabs").innerHTML = h;
 }
 function route(){
-  var id = (location.hash || "#sulfitage").slice(1);
-  if(!TABS.some(function(t){return t[0]===id;})) id = "sulfitage";
+  var id = (location.hash || "#cuivre").slice(1), tool = null;
+  if(TOOLS.indexOf(id) >= 0){ tool = id; id = "outils"; }
+  if(!TABS.some(function(t){return t[0]===id;})) id = "cuivre";
+  if(id === "outils"){ tool = tool || store.get("chai_tool"); openTool(tool); }
   document.querySelectorAll(".panel").forEach(function(p){ p.classList.toggle("on", p.id === "p-"+id); });
   document.querySelectorAll("#tabs a").forEach(function(a){
     if(a.dataset.t === id) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
   });
+}
+function openTool(k){
+  TOOLS.forEach(function(t){ var d = $("p-"+t); if(d) d.open = (t === k); });
+}
+function onToolToggle(ev){
+  var d = ev.target;
+  if(!d.classList || !d.classList.contains("tool") || !d.open) return;
+  var k = d.id.slice(2); store.set("chai_tool", k);
+  TOOLS.forEach(function(t){ var o = $("p-"+t); if(o && o !== d && o.open) o.open = false; });
 }
 function setLabel(l, persist){
   if(!LABELS[l]) l = "bio";
@@ -978,9 +995,9 @@ function renderCuivre(){
   DATA.parcelles.forEach(function(p){
     var s = cuSummary(p, year, LABEL);
     var labelPct = Math.max(0, Math.min(100, 100*s.cum7/s.capLabel));
-    var list = (p.applis || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+    var all = (p.applis || []), list = all.filter(function(e){ return String(e.date).slice(0,4) === String(year); }).sort(function(a,b){ return a.date < b.date ? 1 : -1; });
     h += '<details class="pitem" data-p="'+esc(p.id)+'"'+(openPar[p.id] ? ' open' : '')+'><summary>'+
-      '<span><span class="chev" aria-hidden="true">&#9656;</span><span class="nm">'+esc(p.nom)+'</span>'+(p.ha ? ' <span class="sub">'+fmt(p.ha,2)+' ha</span>' : '')+'<br><span class="sub">'+year+' : '+kg(s.annual)+' kg/ha de cuivre &middot; 7 ans : '+kg(s.cum7)+' sur '+kg(s.capLabel)+passages(p, year)+'</span></span>'+
+      '<span><span class="chev" aria-hidden="true">&#9656;</span><span class="nm">'+esc(p.nom)+'</span>'+(p.ha ? ' <span class="sub">'+fmt(p.ha,2)+' ha</span>' : '')+'<br><span class="sub">'+year+' : '+kg(s.annual)+' kg/ha de cuivre &middot; 7 ans jusqu\'en '+year+' : '+kg(s.cum7)+' sur '+kg(s.capLabel)+passages(p, year)+'</span></span>'+
       '<span class="status sm '+s.status+'">'+esc(s.word)+'</span>'+
       '<div class="bar" role="img" aria-label="Cumul sur 7 ans : '+kg(s.cum7)+' kg sur '+kg(s.capLabel)+' kg"><i class="'+s.status+'" style="width:'+labelPct.toFixed(0)+'%"></i></div></summary><div class="body">';
     h += '<p class="note" style="margin:0">Reste sur 7 ans : '+(s.left7 >= 0 ? kg(s.left7)+' kg/ha' : 'dépassé de '+kg(-s.left7)+' kg/ha')+'. Plafond '+LABELS[LABEL]+' : '+kg(s.capLabel)+' kg/ha sur 7 ans'+(LABEL==="demeter" ? ' (3 kg/ha/an en moyenne ; la limite légale reste 28 kg)' : '')+'.'+(s.strict ? ' Produit Spe1 utilisé cette année : reste '+(s.leftYear >= 0 ? kg(s.leftYear)+' kg/ha' : 'dépassé de '+kg(-s.leftYear)+' kg/ha')+' (plafond strict 4 kg/ha/an).' : '')+'</p>';
@@ -992,7 +1009,7 @@ function renderCuivre(){
           '<td><button type="button" class="btn ghost small" data-act="dela" data-p="'+esc(p.id)+'" data-a="'+esc(e.id)+'" aria-label="Supprimer cette ligne">Supprimer</button></td></tr>';
       });
       h += '</table></div>';
-    } else h += '<p class="note" style="margin:8px 0 0">Aucun traitement saisi.</p>';
+    } else h += '<p class="note" style="margin:8px 0 0">Aucun traitement saisi pour la campagne '+year+'.'+(all.length ? ' Change de campagne en haut pour voir les autres années.' : '')+'</p>';
     h += '</div></details>';
   });
   h += '</div>';
@@ -1268,6 +1285,7 @@ function init(){
   $("ca_type").addEventListener("change", onTypeChange);
   onTypeChange();
   $("cu_parlist").addEventListener("click", onCuivreClick);
+  $("p-outils").addEventListener("toggle", onToolToggle, true);
   $("cu_list").addEventListener("toggle", function(ev){ var d = ev.target; if(d.dataset && d.dataset.p) openPar[d.dataset.p] = d.open; }, true);
   document.querySelectorAll("#cuseg button").forEach(function(b){ b.addEventListener("click", function(){ setCuTab(b.dataset.t); }); });
   $("ct_add").addEventListener("click", addTotal);
