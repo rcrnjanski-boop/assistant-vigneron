@@ -268,24 +268,16 @@ footer p{margin:0 0 var(--s2)}
   <div class="card" style="padding-bottom:var(--s4)">
     <h2 id="h-cuverie">Cuverie <span class="pill">brouillon</span></h2>
     <p class="note" style="margin-bottom:var(--s3)">Les opérations de la cuverie, par contenant (cuve, foudre, fût) et par cuvée, de l'entrée de la vendange à la mise en bouteille.</p>
-    <div class="warnbox"><strong>Version brouillon, pour en discuter avec des vignerons.</strong> Les champs et les mots vont évoluer. Tes saisies restent dans ce navigateur : pense à les exporter (CSV dans l'onglet Suivi, ou sauvegarde complète dans Traitements, onglet Données).</div>
     <div class="subtabs" id="cvseg" role="group" aria-label="Sections de la cuverie">
       <button type="button" data-t="suivi" aria-pressed="true">Suivi</button>
       <button type="button" data-t="saisie" aria-pressed="false">Saisir</button>
       <button type="button" data-t="cuvees" aria-pressed="false">Cuvées</button>
       <button type="button" data-t="contenants" aria-pressed="false">Contenants</button>
+      <button type="button" data-t="donnees" aria-pressed="false">Données</button>
     </div>
   </div>
 
-  <div class="cvsec" id="cv-suivi">
-    <div id="cv_list"></div>
-    <div class="card">
-      <h3 style="margin-top:0">Exporter la cuverie</h3>
-      <p class="note">Un fichier lisible dans Excel ou Google Sheets, une ligne par opération.</p>
-      <div class="actions"><button type="button" class="btn" id="cv_csv">Exporter la cuverie (CSV)</button></div>
-      <p id="cv_csvmsg" class="note" aria-live="polite"></p>
-    </div>
-  </div>
+  <div class="cvsec" id="cv-suivi"><div id="cv_list"></div></div>
 
   <div class="cvsec" id="cv-saisie" hidden>
     <div class="card">
@@ -314,13 +306,14 @@ footer p{margin:0 0 var(--s2)}
         <div><label for="cv_date">Date</label><input type="date" id="cv_date"></div>
         <div><label for="cv_cont" id="cv_contlab">Contenant</label><select id="cv_cont"></select></div>
       </div>
-      <div style="margin-top:var(--s4)"><label for="cv_cuvee">Cuvée<span class="hint" id="cv_cuveehint"></span></label><input type="text" id="cv_cuvee" list="cv_cuvees_dl" maxlength="60" autocomplete="off" placeholder="Régnié 2026"></div>
-      <datalist id="cv_cuvees_dl"></datalist>
+      <div class="grid" style="margin-top:var(--s4)">
+        <div><label for="cv_cuvee">Cuvée<span class="hint" id="cv_cuveehint"></span></label><select id="cv_cuvee"></select></div>
+        <div><label for="cv_mill">Millésime<span class="hint">Année de récolte</span></label><input type="text" inputmode="numeric" id="cv_mill" maxlength="4" placeholder="2026"></div>
+      </div>
 
       <div id="cvb_entree">
         <div class="grid" style="margin-top:var(--s4)">
           <div><label for="cv_orig">Ce qui entre</label><select id="cv_orig"><option value="vendange">Vendange</option><option value="mout">Moût (après pressurage)</option><option value="vin">Vin</option></select></div>
-          <div><label for="cv_coul">Couleur</label><select id="cv_coul"><option value="rouge">Rouge</option><option value="blanc">Blanc</option><option value="rose">Rosé</option></select></div>
         </div>
         <div id="cvb_vinif">
           <div class="grid" style="margin-top:var(--s4)">
@@ -332,7 +325,7 @@ footer p{margin:0 0 var(--s2)}
         <div style="margin-top:var(--s4)"><label>Parcelles<span class="hint">Celles de l'onglet Traitements</span></label><div id="cv_parc"></div></div>
       </div>
 
-      <div id="cvb_vol" style="margin-top:var(--s4)"><label for="cv_vol" id="cv_vollab">Volume (L)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cv_vol"></div>
+      <div id="cvb_vol" style="margin-top:var(--s4)"><label for="cv_vol" id="cv_vollab">Volume (hL)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cv_vol"></div>
 
       <div id="cvb_dose">
         <div class="grid" style="margin-top:var(--s4)">
@@ -347,11 +340,11 @@ footer p{margin:0 0 var(--s2)}
       <div id="cvb_flow">
         <div class="grid" style="margin-top:var(--s4)">
           <div><label for="cv_d1">Vers (contenant)<span class="hint">Laisse vide s'il n'y a pas de destination</span></label><select id="cv_d1"></select></div>
-          <div><label for="cv_v1">Volume (L)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cv_v1"></div>
+          <div><label for="cv_v1">Volume (hL)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cv_v1"></div>
         </div>
         <div class="grid" style="margin-top:var(--s3)">
           <div><label for="cv_d2">Et vers (facultatif)<span class="hint">Par exemple le vin de presse</span></label><select id="cv_d2"></select></div>
-          <div><label for="cv_v2">Volume (L)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cv_v2"></div>
+          <div><label for="cv_v2">Volume (hL)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cv_v2"></div>
         </div>
       </div>
 
@@ -365,7 +358,19 @@ footer p{margin:0 0 var(--s2)}
     </div>
   </div>
 
-  <div class="cvsec" id="cv-cuvees" hidden><div id="cv_cuveelist"></div></div>
+  <div class="cvsec" id="cv-cuvees" hidden>
+    <div id="cv_cuveelist"></div>
+    <div class="card">
+      <h3 style="margin-top:0">Ajouter une cuvée</h3>
+      <p class="note">Ta gamme, une fois pour toutes. Le millésime et la vinification se précisent à chaque saisie.</p>
+      <div class="grid">
+        <div><label for="cu_nom">Nom de la cuvée<span class="hint">Par exemple Régnié, Beaujolais-Villages Les Brosses</span></label><input type="text" id="cu_nom" maxlength="60"></div>
+        <div><label for="cu_coul">Couleur</label><select id="cu_coul"><option value="">Non précisée</option><option value="rouge">Rouge</option><option value="blanc">Blanc</option><option value="rose">Rosé</option></select></div>
+      </div>
+      <div class="actions"><button type="button" class="btn" id="cu_add">Ajouter la cuvée</button></div>
+      <p id="cu_msg" class="note" aria-live="polite"></p>
+    </div>
+  </div>
 
   <div class="cvsec" id="cv-contenants" hidden>
     <div id="cv_conlist"></div>
@@ -373,11 +378,20 @@ footer p{margin:0 0 var(--s2)}
       <h3 style="margin-top:0">Ajouter un contenant</h3>
       <div class="grid">
         <div><label for="cn_nom">Nom<span class="hint">Comme tu l'appelles : Cuve 3, Foudre, Fût A...</span></label><input type="text" id="cn_nom" maxlength="60"></div>
-        <div><label for="cn_type">Type</label><select id="cn_type"><option value="inox">Cuve inox</option><option value="beton">Cuve béton</option><option value="bois">Foudre ou cuve bois</option><option value="fut">Fût</option><option value="autre">Autre</option></select></div>
-        <div><label for="cn_vol">Volume (L)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cn_vol"></div>
+        <div><label for="cn_type">Type</label><select id="cn_type"><option value="inox">Cuve inox</option><option value="beton">Cuve béton</option><option value="fibre">Cuve fibre</option><option value="bois">Foudre ou cuve bois</option><option value="fut">Fût</option><option value="autre">Autre</option></select></div>
+        <div><label for="cn_vol">Volume (hL)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="cn_vol"></div>
       </div>
       <div class="actions"><button type="button" class="btn" id="cn_add">Ajouter le contenant</button></div>
       <p id="cn_msg" class="note" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="cvsec" id="cv-donnees" hidden>
+    <div class="card">
+      <h3 style="margin-top:0">Exporter la cuverie</h3>
+      <p class="note">Un fichier lisible dans Excel ou Google Sheets, une ligne par opération. Tes saisies restent dans ce navigateur : la sauvegarde complète (cuverie incluse) et la synchronisation Google Drive sont dans l'onglet Traitements, sous-onglet Données.</p>
+      <div class="actions"><button type="button" class="btn" id="cv_csv">Exporter la cuverie (CSV)</button></div>
+      <p id="cv_csvmsg" class="note" aria-live="polite"></p>
     </div>
   </div>
 </section>
@@ -531,7 +545,7 @@ footer p{margin:0 0 var(--s2)}
 
 <footer>
   <p><strong>À savoir avant d'utiliser les résultats.</strong> Ces outils aident à calculer, à compter et à vérifier, ils ne recommandent aucun traitement. Les règles des labels changent d'une campagne à l'autre : chaque limite affichée porte sa source et sa date de vérification, et ton organisme certificateur reste la référence. Outil fourni gratuitement, sans garantie : le vigneron reste responsable de ses pratiques et de ses déclarations. Gratuit, sans compte : ce que tu saisis reste sur ton appareil et n'est envoyé nulle part.</p>
-  <p>Version 1.3 (cuverie en brouillon), décembre 2026. <a href="confidentialite.html">Confidentialité</a> &middot; <a href="conditions.html">Conditions d'utilisation</a></p>
+  <p>Version 1.4 (cuverie en brouillon), décembre 2026. <a href="confidentialite.html">Confidentialité</a> &middot; <a href="conditions.html">Conditions d'utilisation</a></p>
 </footer>
 
 <script>
@@ -788,45 +802,72 @@ function buildCsv(parcelles){
   var head = ["Parcelle","Surface (ha)","Date","Type","Produit","Dose","Unité","Cuivre métal (g/ha)","Produit Spe1","Remarque"].join(";");
   return "\ufeff" + [head].concat(rows.map(function(r){ return r.cols.join(";"); })).join("\r\n") + "\r\n";
 }
-/* ===== Cuverie (brouillon) : contenants et événements ===== */
-var CONT_TYPES = {inox:"Cuve inox", beton:"Cuve béton", bois:"Foudre ou cuve bois", fut:"Fût", autre:"Autre"};
+/* ===== Cuverie (brouillon) : contenants, cuvées et événements ===== */
+var CONT_TYPES = {inox:"Cuve inox", beton:"Cuve béton", fibre:"Cuve fibre", bois:"Foudre ou cuve bois", fut:"Fût", autre:"Autre"};
+var COULEURS = {rouge:"Rouge", blanc:"Blanc", rose:"Rosé"};
 var EV_TYPES = {entree:"Entrée dans un contenant", sulfitage:"Sulfitage", brassage:"Brassage", soutirage:"Soutirage ou transfert",
   fa_debut:"Début de FA", fa_fin:"Fin de FA", fml_debut:"Début de FML", fml_fin:"Fin de FML", ecoulage:"Écoulage", pressurage:"Pressurage",
   collage:"Collage", assemblage:"Assemblage", mise:"Mise en bouteille", autre:"Autre opération"};
 var EV_FLOW = ["soutirage","ecoulage","pressurage"];
 var L_SOUS = {remontage:"remontage", pigeage:"pigeage", delestage:"délestage"};
 var L_ORIG = {vendange:"vendange", mout:"moût", vin:"vin"};
-var L_COUL = {rouge:"rouge", blanc:"blanc", rose:"rosé"};
 var L_VEND = {entiere:"vendange entière", egrappee:"égrappée", partielle:"partiellement égrappée"};
 var L_MACER = {carbo:"carbonique", semi:"semi-carbonique", trad:"traditionnelle", aucune:"sans macération", autre:"autre macération"};
 function has(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
 function numOrNull(v){ if(v === null || v === undefined || v === "") return null; var n = Number(v); return (isFinite(n) && n >= 0) ? n : null; }
 function oneOf(v, list, def){ return list.indexOf(v) >= 0 ? v : def; }
+/* Millésime par défaut : récolte d'août à décembre = année en cours, de janvier à juillet = année précédente */
+function harvestYear(date){ var y = parseInt(String(date).slice(0,4), 10), m = parseInt(String(date).slice(5,7), 10); return m >= 8 ? y : y-1; }
+function slugId(s){ return "v_" + String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0,30); }
+function toHl(v, legacy){ var n = numOrNull(v); return (n === null || !legacy) ? n : Math.round(n*10)/1000; }
+function cleanMill(v){ var n = parseInt(v, 10); return (n >= 1900 && n <= 2100) ? n : null; }
+/* Schéma courant : v = 2 (volumes en hL, cuvées déclarées, événements rattachés à une cuvée par identifiant et à un millésime).
+   Données plus anciennes (sans v) : volumes en litres et cuvée en texte libre, converties ici de façon déterministe pour que deux appareils produisent les mêmes identifiants. */
 function cleanCave(o){
-  var out = {contenants:[], evenements:[], tomb:[]};
+  var out = {v:2, contenants:[], cuvees:[], evenements:[], tomb:[]};
   if(!o || typeof o !== "object") return out;
+  var legacy = (o.v !== 2), legacyCol = [];
   (Array.isArray(o.contenants) ? o.contenants : []).forEach(function(c, i){
     if(!c || typeof c.nom !== "string" || !c.nom.trim()) return;
-    out.contenants.push({id:String(c.id || ("c"+i)).slice(0,40), nom:c.nom.trim().slice(0,60), type:(typeof c.type === "string" && has(CONT_TYPES, c.type)) ? c.type : "autre", vol:numOrNull(c.vol), maj:String(c.maj || "").slice(0,30)});
+    out.contenants.push({id:String(c.id || ("c"+i)).slice(0,40), nom:c.nom.trim().slice(0,60), type:(typeof c.type === "string" && has(CONT_TYPES, c.type)) ? c.type : "autre", vol:toHl(c.vol, legacy), maj:String(c.maj || "").slice(0,30)});
   });
+  if(!legacy){
+    (Array.isArray(o.cuvees) ? o.cuvees : []).forEach(function(c, i){
+      if(!c || typeof c.nom !== "string" || !c.nom.trim()) return;
+      out.cuvees.push({id:String(c.id || ("v"+i)).slice(0,40), nom:c.nom.trim().slice(0,60), couleur:oneOf(c.couleur, ["rouge","blanc","rose"], ""), maj:String(c.maj || "").slice(0,30)});
+    });
+  }
   (Array.isArray(o.evenements) ? o.evenements : []).forEach(function(e, i){
     if(!e || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date)) || typeof e.type !== "string" || !has(EV_TYPES, e.type)) return;
+    var cuv = String(e.cuvee || "").trim().slice(0,60);
+    legacyCol.push(legacy ? oneOf(e.couleur, ["rouge","blanc","rose"], "") : "");
     out.evenements.push({
       id:String(e.id || ("e"+i)).slice(0,40), date:String(e.date), type:e.type, cont:String(e.cont || "").slice(0,40),
-      cuvee:String(e.cuvee || "").trim().slice(0,60), note:String(e.note || "").slice(0,200), maj:String(e.maj || "").slice(0,30),
-      dest:(Array.isArray(e.dest) ? e.dest : []).slice(0,4).map(function(d){ return {cont:String(d && d.cont || "").slice(0,40), vol:numOrNull(d && d.vol)}; }).filter(function(d){ return d.cont; }),
+      cuvee:cuv, mill:(legacy ? (cuv ? harvestYear(e.date) : null) : cleanMill(e.mill)),
+      note:String(e.note || "").slice(0,200), maj:String(e.maj || "").slice(0,30),
+      dest:(Array.isArray(e.dest) ? e.dest : []).slice(0,4).map(function(d){ return {cont:String(d && d.cont || "").slice(0,40), vol:toHl(d && d.vol, legacy)}; }).filter(function(d){ return d.cont; }),
       vide:e.vide !== false,
       dose:numOrNull(e.dose), unite:oneOf(String(e.unite || ""), ["mg/L","g/hL","g","mL/hL"], ""), produit:String(e.produit || "").slice(0,120),
       sous:oneOf(e.sous, ["remontage","pigeage","delestage"], ""),
-      origine:oneOf(e.origine, ["vendange","mout","vin"], ""), couleur:oneOf(e.couleur, ["rouge","blanc","rose"], ""),
+      origine:oneOf(e.origine, ["vendange","mout","vin"], ""),
       vendange:oneOf(e.vendange, ["entiere","egrappee","partielle"], ""), macer:oneOf(e.macer, ["carbo","semi","trad","aucune","autre"], ""), froid:!!e.froid,
       parcelles:(Array.isArray(e.parcelles) ? e.parcelles : []).slice(0,30).map(function(p){ return {id:String(p && p.id || "").slice(0,40), nom:String(p && p.nom || "").slice(0,80)}; }).filter(function(p){ return p.nom; }),
-      vol:numOrNull(e.vol), ferm:oneOf(e.ferm, ["indigene","ajoute"], "")});
+      vol:toHl(e.vol, legacy), ferm:oneOf(e.ferm, ["indigene","ajoute"], "")});
   });
+  if(legacy){
+    var byName = {};
+    out.evenements.forEach(function(ev, i){
+      if(!ev.cuvee) return;
+      var key = ev.cuvee.toLowerCase();
+      if(!byName[key]){ byName[key] = {id:slugId(ev.cuvee), nom:ev.cuvee, couleur:"", maj:""}; out.cuvees.push(byName[key]); }
+      if(!byName[key].couleur && legacyCol[i]) byName[key].couleur = legacyCol[i];
+      ev.cuvee = byName[key].id;
+    });
+  }
   out.tomb = cleanTomb(o.tomb);
   return out;
 }
-function caveEmpty(c){ return !c.contenants.length && !c.evenements.length && !c.tomb.length; }
+function caveEmpty(c){ return !c.contenants.length && !c.cuvees.length && !c.evenements.length && !c.tomb.length; }
 function mergeById(a, b, tomb){
   var map = {}, order = [];
   [a, b].forEach(function(list){ (list || []).forEach(function(x){
@@ -840,7 +881,7 @@ function mergeCave(L, R){
   var tomb = {};
   [L.tomb, R.tomb].forEach(function(list){ (list || []).forEach(function(t){ if(!(t.id in tomb) || newerThan(t.maj, tomb[t.id])) tomb[t.id] = t.maj; }); });
   var tl = []; Object.keys(tomb).forEach(function(id){ tl.push({id:id, maj:tomb[id]}); });
-  return {contenants:mergeById(L.contenants, R.contenants, tomb), evenements:mergeById(L.evenements, R.evenements, tomb), tomb:cleanTomb(tl)};
+  return {v:2, contenants:mergeById(L.contenants, R.contenants, tomb), cuvees:mergeById(L.cuvees, R.cuvees, tomb), evenements:mergeById(L.evenements, R.evenements, tomb), tomb:cleanTomb(tl)};
 }
 function daysBetween(a, b){
   var pa = a.split("-"), pb = b.split("-");
@@ -852,15 +893,16 @@ function evOrder(a, b){
   return ma < mb ? -1 : (ma > mb ? 1 : 0);
 }
 function evTouches(e, cid){ return e.cont === cid || e.dest.some(function(d){ return d.cont === cid; }); }
-/* Contenu d'un contenant d'après ses événements : vide ou non, et cuvée du dernier apport. Le volume n'est pas suivi. */
+/* Contenu d'un contenant d'après ses événements : vide ou non, cuvée et millésime du dernier apport. Le volume n'est pas suivi. */
 function caveContent(evs, cid){
-  var st = {any:false, vide:false, cuvee:""};
+  var st = {any:false, vide:false, cuvee:"", mill:null};
+  function take(e){ if(e.cuvee){ st.cuvee = e.cuvee; st.mill = e.mill; } }
   evs.filter(function(e){ return evTouches(e, cid); }).sort(evOrder).forEach(function(e){
     st.any = true;
-    if(e.cont !== cid){ st.vide = false; if(e.cuvee) st.cuvee = e.cuvee; return; }
-    if(EV_FLOW.indexOf(e.type) >= 0 || e.type === "mise"){ if(e.vide){ st.vide = true; st.cuvee = ""; } return; }
-    if(e.type === "entree" || e.type === "assemblage"){ st.vide = false; if(e.cuvee) st.cuvee = e.cuvee; return; }
-    if(!st.vide && e.cuvee) st.cuvee = e.cuvee;
+    if(e.cont !== cid){ st.vide = false; take(e); return; }
+    if(EV_FLOW.indexOf(e.type) >= 0 || e.type === "mise"){ if(e.vide){ st.vide = true; st.cuvee = ""; st.mill = null; } return; }
+    if(e.type === "entree" || e.type === "assemblage"){ st.vide = false; take(e); return; }
+    if(!st.vide) take(e);
   });
   return st;
 }
@@ -875,7 +917,7 @@ function caveDurations(evs, cid, today){
         if(endTypes.indexOf(mine[j].type) >= 0){ end = mine[j]; break; }
         if(mine[j].type === startType) break;
       }
-      out.push({label:label, du:s.date, au:end ? end.date : null, jours:daysBetween(s.date, end ? end.date : today), cuvee:s.cuvee});
+      out.push({label:label, du:s.date, au:end ? end.date : null, jours:daysBetween(s.date, end ? end.date : today), cuvee:s.cuvee, mill:s.mill});
     });
   }
   pair("entree", ["ecoulage","pressurage"], "Macération", function(s){ return (s.origine === "vendange" || !s.origine) && s.macer && s.macer !== "aucune"; });
@@ -888,35 +930,37 @@ function evDetail(e, names, noParc){
   function nm(id){ return has(names, id) ? names[id] : "contenant supprimé"; }
   if(e.type === "entree"){
     p.push(L_ORIG[e.origine] || "vendange");
-    if(e.couleur) p.push(L_COUL[e.couleur]);
     if(e.origine === "vendange" || !e.origine){ if(e.vendange) p.push(L_VEND[e.vendange]); if(e.macer) p.push(L_MACER[e.macer]); }
     if(e.froid) p.push("pré-fermentaire à froid");
     if(e.parcelles.length && !noParc) p.push("parcelles : " + e.parcelles.map(function(x){ return x.nom; }).join(", "));
-    if(e.vol) p.push(csvNum(e.vol) + " L");
+    if(e.vol) p.push(csvNum(e.vol) + " hL");
   } else if(e.type === "sulfitage" || e.type === "collage"){
     if(e.produit) p.push(e.produit);
     if(e.dose) p.push(csvNum(e.dose) + " " + e.unite);
   } else if(e.type === "brassage"){
     if(e.sous) p.push(L_SOUS[e.sous]);
   } else if(EV_FLOW.indexOf(e.type) >= 0){
-    if(e.dest.length) p.push("vers " + e.dest.map(function(d){ return nm(d.cont) + (d.vol ? " (" + csvNum(d.vol) + " L)" : ""); }).join(", "));
+    if(e.dest.length) p.push("vers " + e.dest.map(function(d){ return nm(d.cont) + (d.vol ? " (" + csvNum(d.vol) + " hL)" : ""); }).join(", "));
     if(!e.vide) p.push("contenant non vidé");
   } else if(e.type === "fa_debut"){
     if(e.ferm) p.push(e.ferm === "indigene" ? "levures indigènes" : "levures ajoutées");
   } else if(e.type === "fml_debut"){
     if(e.ferm) p.push(e.ferm === "indigene" ? "spontanée" : "bactéries ajoutées");
   } else if(e.type === "mise"){
-    if(e.vol) p.push(csvNum(e.vol) + " L");
+    if(e.vol) p.push(csvNum(e.vol) + " hL");
     if(!e.vide) p.push("contenant non vidé");
   }
   return p.join(", ");
 }
 function buildCaveCsv(cave){
-  var names = {}; cave.contenants.forEach(function(c){ names[c.id] = c.nom; });
+  var names = {}, cn = {};
+  cave.contenants.forEach(function(c){ names[c.id] = c.nom; });
+  cave.cuvees.forEach(function(c){ cn[c.id] = c.nom; });
   var rows = cave.evenements.slice().sort(evOrder).map(function(e){
-    return [csvText(e.date.split("-").reverse().join("/")), csvText(EV_TYPES[e.type]), csvText(has(names, e.cont) ? names[e.cont] : ""), csvText(e.cuvee), csvText(evDetail(e, names)), csvText(e.note)].join(";");
+    return [csvText(e.date.split("-").reverse().join("/")), csvText(EV_TYPES[e.type]), csvText(has(names, e.cont) ? names[e.cont] : ""),
+      csvText(e.cuvee ? (has(cn, e.cuvee) ? cn[e.cuvee] : "") : ""), e.mill ? String(e.mill) : "", csvText(evDetail(e, names)), csvText(e.note)].join(";");
   });
-  return "﻿" + ["Date","Opération","Contenant","Cuvée","Détail","Remarque"].join(";") + "\r\n" + rows.join("\r\n") + (rows.length ? "\r\n" : "");
+  return "﻿" + ["Date","Opération","Contenant","Cuvée","Millésime","Détail","Remarque"].join(";") + "\r\n" + rows.join("\r\n") + (rows.length ? "\r\n" : "");
 }
 /* ===== END CALC ===== */
 
@@ -1397,20 +1441,24 @@ function calcDose(){
 }
 
 /* ===== Cuverie (brouillon) ===== */
-var CAVE = {contenants:[], evenements:[], tomb:[]};
-var CV_TAB = null, openCont = {}, openCuvee = {}, pendingDelCont = null, cvAuto = true;
+var CAVE = {v:2, contenants:[], cuvees:[], evenements:[], tomb:[]};
+var CV_TAB = null, openCont = {}, openCuvee = {}, pendingDelCont = null, pendingDelCuv = null, cvAuto = true;
 function loadCave(){
   var raw = store.get("chai_cuverie");
   if(!raw) return;
-  try { CAVE = cleanCave(JSON.parse(raw)); } catch(e){}
+  try { CAVE = cleanCave(JSON.parse(raw)); saveCave(true); } catch(e){}
 }
 function saveCave(noSync){
   store.set("chai_cuverie", JSON.stringify(CAVE));
   if(!noSync){ store.set("chai_dirty","1"); gdAuto(); if(typeof renderChip === "function" && document.getElementById("syncchip")) renderChip(); }
 }
 function caveNames(){ var n = {}; CAVE.contenants.forEach(function(c){ n[c.id] = c.nom; }); return n; }
+function cuvMap(){ var n = {}; CAVE.cuvees.forEach(function(c){ n[c.id] = c.nom; }); return n; }
+function cuvLabel(id, mill){ var m = cuvMap(); return (has(m, id) ? m[id] : "cuvée supprimée") + (mill ? " "+mill : ""); }
 function findCont(id){ for(var i=0;i<CAVE.contenants.length;i++){ if(CAVE.contenants[i].id === id) return CAVE.contenants[i]; } return null; }
 function dfr(iso){ return String(iso).split("-").reverse().join("/"); }
+function fmtHl(x){ return x.toLocaleString("fr-FR", {maximumFractionDigits:2}) + " hL"; }
+function plural(n, mot){ return n+" "+mot+(n > 1 ? "s" : ""); }
 function setCvTab(k){
   CV_TAB = k;
   document.querySelectorAll("#cvseg button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.t === k ? "true" : "false"); });
@@ -1422,19 +1470,16 @@ function cvOptions(blank){
   if(!h) h = '<option value="">Ajoute d\'abord un contenant</option>';
   return h;
 }
-function cuveeNames(){
-  var seen = {}, out = [];
-  CAVE.evenements.slice().sort(evOrder).forEach(function(e){ if(e.cuvee && !seen[e.cuvee]){ seen[e.cuvee] = true; out.push(e.cuvee); } });
-  return out;
-}
 function fillCaveSelects(){
   [["cv_cont", false], ["cv_d1", true], ["cv_d2", true]].forEach(function(x){
     var el = $(x[0]), v = el.value;
     el.innerHTML = cvOptions(x[1]);
     if(v && findCont(v)) el.value = v;
   });
-  var dl = ""; cuveeNames().forEach(function(n){ dl += '<option value="'+esc(n)+'"></option>'; });
-  $("cv_cuvees_dl").innerHTML = dl;
+  var cel = $("cv_cuvee"), cv = cel.value, ch = '<option value="">(aucune)</option>';
+  CAVE.cuvees.forEach(function(c){ ch += '<option value="'+esc(c.id)+'">'+esc(c.nom)+'</option>'; });
+  cel.innerHTML = ch;
+  if(cv && cuvMap()[cv]) cel.value = cv;
   var checked = {};
   document.querySelectorAll("#cv_parc input").forEach(function(i){ if(i.checked) checked[i.value] = true; });
   var ph = "";
@@ -1443,10 +1488,15 @@ function fillCaveSelects(){
   });
   $("cv_parc").innerHTML = ph || '<p class="note" style="margin:0">Aucune parcelle : ajoute-les dans l\'onglet Traitements, sous-onglet Parcelles.</p>';
 }
+/* Pré-remplit cuvée et millésime : d'après le contenu du contenant (sauf entrée et assemblage, où la cuvée se choisit), millésime d'après la date sinon */
 function cvPrefill(){
-  var t = $("cv_type").value;
-  if(t === "entree" || t === "assemblage") return;
-  if(cvAuto || !$("cv_cuvee").value){ $("cv_cuvee").value = caveContent(CAVE.evenements, $("cv_cont").value).cuvee || ""; cvAuto = true; }
+  var t = $("cv_type").value, d = $("cv_date").value, dm = /^\d{4}-/.test(d) ? String(harvestYear(d)) : "";
+  if(!cvAuto && ($("cv_cuvee").value || $("cv_mill").value)) return;
+  if(t === "entree" || t === "assemblage"){ $("cv_cuvee").value = ""; $("cv_mill").value = dm; return; }
+  var st = caveContent(CAVE.evenements, $("cv_cont").value);
+  $("cv_cuvee").value = (st.cuvee && cuvMap()[st.cuvee]) ? st.cuvee : "";
+  $("cv_mill").value = (st.cuvee && st.mill) ? String(st.mill) : dm;
+  cvAuto = true;
 }
 function setOptions(id, list){
   var el = $(id), v = el.value, h = "";
@@ -1464,9 +1514,9 @@ function onCvType(){
   $("cvb_ferm").hidden = !(t === "fa_debut" || t === "fml_debut");
   $("cvb_vide").hidden = !(flow || t === "mise");
   $("cv_contlab").textContent = flow ? "Contenant d'où part le vin" : (t === "entree" ? "Contenant qui reçoit" : (t === "assemblage" ? "Contenant qui reçoit l'assemblage" : "Contenant"));
-  $("cv_cuveehint").textContent = (t === "entree" || t === "assemblage") ? "Nom de la cuvée à laquelle ce vin est destiné (obligatoire)" : "Reprise du contenu du contenant, à corriger si besoin";
+  $("cv_cuveehint").textContent = (t === "entree" || t === "assemblage") ? (CAVE.cuvees.length ? "Obligatoire" : "Obligatoire : ajoute d'abord ta cuvée (onglet Cuvées)") : "Reprise du contenu du contenant, à corriger si besoin";
   $("cv_notelab").innerHTML = 'Remarque<span class="hint">'+(t === "autre" ? "Obligatoire : décris l'opération" : (t === "assemblage" ? "Facultatif : les contenants assemblés" : "Facultatif"))+'</span>';
-  $("cv_vollab").innerHTML = (t === "mise" ? "Volume mis en bouteille (L)" : "Volume (L)")+'<span class="hint">Facultatif</span>';
+  $("cv_vollab").innerHTML = (t === "mise" ? "Volume mis en bouteille (hL)" : "Volume (hL)")+'<span class="hint">Facultatif</span>';
   if(t === "sulfitage"){ setOptions("cv_unit", [["mg/L","mg/L"],["g/hL","g/hL"],["g","g (total)"]]); $("cv_prodlab").innerHTML = 'Produit<span class="hint">Facultatif</span>'; }
   if(t === "collage"){ setOptions("cv_unit", [["g/hL","g/hL"],["mL/hL","mL/hL"],["g","g (total)"]]); $("cv_prodlab").innerHTML = 'Produit de collage<span class="hint">Nom du produit</span>'; }
   if(t === "fa_debut"){ $("cv_fermlab").textContent = "Levures"; setOptions("cv_ferm", [["","Non précisé"],["indigene","Indigènes"],["ajoute","Ajoutées (LSA)"]]); }
@@ -1475,15 +1525,17 @@ function onCvType(){
 }
 function onCvOrig(){ $("cvb_vinif").hidden = ($("cv_orig").value !== "vendange"); }
 function addEvent(){
-  var m = $("cv_msg"), t = $("cv_type").value, date = $("cv_date").value, cont = $("cv_cont").value, cuvee = $("cv_cuvee").value.trim().slice(0,60), note = $("cv_note").value.trim().slice(0,200);
+  var m = $("cv_msg"), t = $("cv_type").value, date = $("cv_date").value, cont = $("cv_cont").value, cuvee = $("cv_cuvee").value, note = $("cv_note").value.trim().slice(0,200);
+  var mill = cleanMill($("cv_mill").value.trim());
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ m.textContent = "Entre une date."; return; }
   if(!findCont(cont)){ m.textContent = "Choisis un contenant (onglet Contenants pour en ajouter)."; return; }
-  if((t === "entree" || t === "assemblage") && !cuvee){ m.textContent = "Donne un nom de cuvée."; $("cv_cuvee").focus(); return; }
+  if((t === "entree" || t === "assemblage") && !cuvee){ m.textContent = CAVE.cuvees.length ? "Choisis une cuvée." : "Ajoute d'abord ta cuvée dans l'onglet Cuvées."; return; }
+  if(cuvee && !mill){ m.textContent = "Entre le millésime (année de récolte, sur 4 chiffres)."; $("cv_mill").focus(); return; }
   if(t === "autre" && !note){ m.textContent = "Décris l'opération dans la remarque."; $("cv_note").focus(); return; }
-  var ev = {id:"e"+uid(), date:date, type:t, cont:cont, cuvee:cuvee, note:note, maj:new Date().toISOString(), dest:[], vide:true,
-    dose:null, unite:"", produit:"", sous:"", origine:"", couleur:"", vendange:"", macer:"", froid:false, parcelles:[], vol:null, ferm:""};
+  var ev = {id:"e"+uid(), date:date, type:t, cont:cont, cuvee:cuvee, mill:(cuvee ? mill : null), note:note, maj:new Date().toISOString(), dest:[], vide:true,
+    dose:null, unite:"", produit:"", sous:"", origine:"", vendange:"", macer:"", froid:false, parcelles:[], vol:null, ferm:""};
   if(t === "entree"){
-    ev.origine = $("cv_orig").value; ev.couleur = $("cv_coul").value;
+    ev.origine = $("cv_orig").value;
     if(ev.origine === "vendange"){ ev.vendange = $("cv_vend").value; ev.macer = $("cv_macer").value; ev.froid = $("cv_froid").checked; }
     document.querySelectorAll("#cv_parc input:checked").forEach(function(i){ ev.parcelles.push({id:i.value, nom:i.dataset.n}); });
     var v = num("cv_vol"); ev.vol = v > 0 ? v : null;
@@ -1495,12 +1547,12 @@ function addEvent(){
   } else if(t === "brassage"){
     ev.sous = $("cv_sous").value;
   } else if(EV_FLOW.indexOf(t) >= 0){
+    if(($("cv_d1").value && $("cv_d1").value === cont) || ($("cv_d2").value && $("cv_d2").value === cont)){ m.textContent = "La destination doit être un autre contenant."; return; }
+    if($("cv_d1").value && $("cv_d1").value === $("cv_d2").value){ m.textContent = "Les deux destinations sont identiques."; return; }
     [["cv_d1","cv_v1"],["cv_d2","cv_v2"]].forEach(function(p){
       var dc = $(p[0]).value, dv = num(p[1]);
-      if(dc && dc !== cont) ev.dest.push({cont:dc, vol:dv > 0 ? dv : null});
+      if(dc) ev.dest.push({cont:dc, vol:dv > 0 ? dv : null});
     });
-    if(ev.dest.length === 2 && ev.dest[0].cont === ev.dest[1].cont){ m.textContent = "Les deux destinations sont identiques."; return; }
-    if(($("cv_d1").value && $("cv_d1").value === cont) || ($("cv_d2").value && $("cv_d2").value === cont)){ m.textContent = "La destination doit être un autre contenant."; return; }
     ev.vide = $("cv_vide").checked;
   } else if(t === "fa_debut" || t === "fml_debut"){
     ev.ferm = $("cv_ferm").value;
@@ -1510,7 +1562,9 @@ function addEvent(){
   CAVE.evenements.push(ev);
   ["cv_dose","cv_prod","cv_note","cv_vol","cv_v1","cv_v2"].forEach(function(id){ $(id).value = ""; });
   m.textContent = "Opération enregistrée : "+EV_TYPES[t].toLowerCase()+", "+findCont(cont).nom+".";
-  saveCave(); renderCave(); cvPrefill();
+  saveCave(); renderCave();
+  if(t !== "entree" && t !== "assemblage") cvAuto = true;
+  cvPrefill();
 }
 function addContenant(){
   var nom = $("cn_nom").value.trim(), m = $("cn_msg");
@@ -1521,6 +1575,14 @@ function addContenant(){
   $("cn_nom").value = ""; $("cn_vol").value = ""; m.textContent = "Contenant ajouté.";
   saveCave(); renderCave();
 }
+function addCuvee(){
+  var nom = $("cu_nom").value.trim(), m = $("cu_msg");
+  if(!nom){ $("cu_nom").focus(); return; }
+  if(CAVE.cuvees.some(function(c){ return c.nom.toLowerCase() === nom.toLowerCase(); })){ m.textContent = "Une cuvée porte déjà ce nom."; return; }
+  CAVE.cuvees.push({id:"v"+uid(), nom:nom.slice(0,60), couleur:$("cu_coul").value, maj:new Date().toISOString()});
+  $("cu_nom").value = ""; $("cu_coul").value = ""; m.textContent = "Cuvée ajoutée.";
+  saveCave(); renderCave();
+}
 function evTable(list, names, cid){
   var h = '<ul class="evl">';
   list.forEach(function(e){
@@ -1528,23 +1590,23 @@ function evTable(list, names, cid){
     h += '<li><div><span class="t">'+dfr(e.date)+' &middot; '+esc(EV_TYPES[e.type])+'</span>'+
       (cid === null ? ' <span class="s">&middot; '+esc(cn)+'</span>' : (arrive ? ' <span class="s">&middot; reçu de '+esc(cn)+'</span>' : ''))+
       (det ? '<br>'+esc(det) : '')+
-      (cid !== null && e.cuvee ? '<br><span class="s">Cuvée : '+esc(e.cuvee)+'</span>' : '')+(e.note ? '<br><span class="s">'+esc(e.note)+'</span>' : '')+'</div>'+
+      (cid !== null && e.cuvee ? '<br><span class="s">Cuvée : '+esc(cuvLabel(e.cuvee, e.mill))+'</span>' : '')+(e.note ? '<br><span class="s">'+esc(e.note)+'</span>' : '')+'</div>'+
       '<button type="button" class="btn ghost small" data-act="delev" data-e="'+esc(e.id)+'" aria-label="Supprimer cette opération">Supprimer</button></li>';
   });
   return h + '</ul>';
 }
 function renderCvSuivi(){
   var names = caveNames(), today = todayISO();
-  if(!CAVE.contenants.length){ $("cv_list").innerHTML = '<div class="card"><p class="mut" style="margin:0">Aucun contenant pour le moment. Ajoute tes cuves et tes fûts dans l\'onglet Contenants, puis saisis tes opérations.</p></div>'; return; }
+  if(!CAVE.contenants.length){ $("cv_list").innerHTML = '<div class="card"><p class="mut" style="margin:0">Aucun contenant pour le moment. Ajoute tes cuves et tes fûts dans l\'onglet Contenants, tes cuvées dans l\'onglet Cuvées, puis saisis tes opérations.</p></div>'; return; }
   var h = '<div class="card" style="padding-top:var(--s3);padding-bottom:var(--s3)">';
   CAVE.contenants.forEach(function(c){
     var st = caveContent(CAVE.evenements, c.id), evs = CAVE.evenements.filter(function(e){ return evTouches(e, c.id); }).sort(evOrder).reverse();
-    var cont = !st.any ? "Aucune opération" : (st.vide ? "Vide" : (st.cuvee ? "Contient : "+st.cuvee : "Contenu non précisé"));
+    var cont = !st.any ? "Aucune opération" : (st.vide ? "Vide" : (st.cuvee ? "Contient : "+cuvLabel(st.cuvee, st.mill) : "Contenu non précisé"));
     h += '<details class="pitem" data-c="'+esc(c.id)+'"'+(openCont[c.id] ? ' open' : '')+'><summary>'+
-      '<span><span class="chev" aria-hidden="true">&#9656;</span><span class="nm">'+esc(c.nom)+'</span> <span class="sub">'+esc(CONT_TYPES[c.type])+(c.vol ? ' &middot; '+fmt(c.vol,0)+' L' : '')+'</span><br><span class="sub">'+esc(cont)+(evs.length ? ' &middot; dernière opération le '+dfr(evs[0].date) : '')+'</span></span>'+
+      '<span><span class="chev" aria-hidden="true">&#9656;</span><span class="nm">'+esc(c.nom)+'</span> <span class="sub">'+esc(CONT_TYPES[c.type])+(c.vol ? ' &middot; '+esc(fmtHl(c.vol)) : '')+'</span><br><span class="sub">'+esc(cont)+(evs.length ? ' &middot; dernière opération le '+dfr(evs[0].date) : '')+'</span></span>'+
       '<span class="pill'+(st.any && !st.vide && st.cuvee ? ' sage' : '')+'">'+(!st.any ? 'Rien' : (st.vide ? 'Vide' : 'Plein'))+'</span></summary><div class="body">';
     caveDurations(CAVE.evenements, c.id, today).forEach(function(d){
-      h += '<p class="note" style="margin:0 0 4px">'+esc(d.label)+(d.cuvee ? ' ('+esc(d.cuvee)+')' : '')+' : '+d.jours+(d.jours > 1 ? ' jours' : ' jour')+(d.au ? ', du '+dfr(d.du)+' au '+dfr(d.au) : ', en cours depuis le '+dfr(d.du))+'</p>';
+      h += '<p class="note" style="margin:0 0 4px">'+esc(d.label)+(d.cuvee ? ' ('+esc(cuvLabel(d.cuvee, d.mill))+')' : '')+' : '+plural(d.jours, "jour")+(d.au ? ', du '+dfr(d.du)+' au '+dfr(d.au) : ', en cours depuis le '+dfr(d.du))+'</p>';
     });
     h += evs.length ? evTable(evs, names, c.id) : '<p class="note" style="margin:8px 0 0">Aucune opération saisie pour ce contenant.</p>';
     h += '<div class="actions"><button type="button" class="btn small" data-act="goto" data-c="'+esc(c.id)+'">Saisir une opération ici</button></div></div></details>';
@@ -1552,36 +1614,49 @@ function renderCvSuivi(){
   $("cv_list").innerHTML = h + '</div>';
 }
 function renderCvCuvees(){
-  var names = caveNames(), list = cuveeNames();
-  if(!list.length){ $("cv_cuveelist").innerHTML = '<div class="card"><p class="mut" style="margin:0">Aucune cuvée pour le moment. Une cuvée apparaît dès que tu saisis une entrée dans un contenant avec son nom.</p></div>'; return; }
-  var h = '<div class="card" style="padding-top:var(--s3);padding-bottom:var(--s3)">';
-  list.forEach(function(n){
-    var evs = CAVE.evenements.filter(function(e){ return e.cuvee === n; }).sort(evOrder), conts = {}, parc = {}, vin = [];
-    evs.forEach(function(e){
-      if(e.cont) conts[e.cont] = true; e.dest.forEach(function(d){ conts[d.cont] = true; });
-      if(e.type === "entree"){ e.parcelles.forEach(function(p){ parc[p.nom] = true; }); vin.push(esc(has(names, e.cont) ? names[e.cont] : "?")+' ('+dfr(e.date)+') : '+esc(evDetail(e, names, true))); }
+  var names = caveNames(), h = "";
+  if(CAVE.cuvees.length){
+    h = '<div class="card" style="padding-top:var(--s3);padding-bottom:var(--s3)">';
+    CAVE.cuvees.forEach(function(cv){
+      var evs = CAVE.evenements.filter(function(e){ return e.cuvee === cv.id; }).sort(evOrder), by = {};
+      evs.forEach(function(e){ var k = e.mill || 0; (by[k] = by[k] || []).push(e); });
+      var keys = Object.keys(by).map(Number).sort(function(a, b){ return b - a; });
+      var years = keys.filter(function(k){ return k; });
+      h += '<details class="pitem" data-n="'+esc(cv.id)+'"'+(openCuvee[cv.id] ? ' open' : '')+'><summary>'+
+        '<span><span class="chev" aria-hidden="true">&#9656;</span><span class="nm">'+esc(cv.nom)+'</span>'+(cv.couleur ? ' <span class="sub">'+esc(COULEURS[cv.couleur])+'</span>' : '')+
+        '<br><span class="sub">'+(years.length ? 'Millésimes '+years.join(", ")+' &middot; ' : '')+plural(evs.length, "opération")+'</span></span><span></span></summary><div class="body">';
+      keys.forEach(function(k){
+        var list = by[k], parc = {}, vin = [];
+        list.forEach(function(e){
+          if(e.type !== "entree") return;
+          e.parcelles.forEach(function(p){ parc[p.nom] = true; });
+          vin.push(esc(has(names, e.cont) ? names[e.cont] : "?")+' ('+dfr(e.date)+') : '+esc(evDetail(e, names, true)));
+        });
+        h += '<p style="margin:12px 0 4px;font-weight:600">'+(k ? 'Millésime '+k : 'Sans millésime')+'</p>';
+        if(Object.keys(parc).length) h += '<p class="note" style="margin:0 0 4px">Parcelles : '+esc(Object.keys(parc).join(", "))+'</p>';
+        if(vin.length){ h += '<p class="note" style="margin:0 0 4px">Vinifications :</p><ul class="tight note">'; vin.forEach(function(v){ h += '<li>'+v+'</li>'; }); h += '</ul>'; }
+        h += evTable(list, names, null);
+      });
+      if(!evs.length) h += '<p class="note" style="margin:8px 0 0">Aucune opération saisie pour cette cuvée.</p>';
+      h += '<div class="actions"><button type="button" class="btn ghost small'+(pendingDelCuv === cv.id ? ' danger' : '')+'" data-act="delcuv" data-v="'+esc(cv.id)+'">'+(pendingDelCuv === cv.id ? 'Confirmer la suppression' : 'Supprimer la cuvée')+'</button></div></div></details>';
     });
-    h += '<details class="pitem" data-n="'+esc(n)+'"'+(openCuvee[n] ? ' open' : '')+'><summary>'+
-      '<span><span class="chev" aria-hidden="true">&#9656;</span><span class="nm">'+esc(n)+'</span><br><span class="sub">'+evs.length+' opération'+(evs.length > 1 ? 's' : '')+' &middot; '+Object.keys(conts).length+' contenant'+(Object.keys(conts).length > 1 ? 's' : '')+' &middot; du '+dfr(evs[0].date)+' au '+dfr(evs[evs.length-1].date)+'</span></span><span></span></summary><div class="body">';
-    if(Object.keys(parc).length) h += '<p class="note" style="margin:0 0 4px">Parcelles : '+esc(Object.keys(parc).join(", "))+'</p>';
-    if(vin.length){ h += '<p class="note" style="margin:0 0 4px">Vinifications :</p><ul class="tight note">'; vin.forEach(function(v){ h += '<li>'+v+'</li>'; }); h += '</ul>'; }
-    h += evTable(evs, names, null)+'</div></details>';
-  });
-  $("cv_cuveelist").innerHTML = h + '</div>';
+    h += '</div>';
+  }
+  $("cv_cuveelist").innerHTML = h;
 }
 function renderCvContenants(){
   var h = "";
   if(CAVE.contenants.length){
     h = '<div class="card"><h3 style="margin-top:0">Mes contenants</h3><div class="tablewrap"><table><tr><th>Nom</th><th>Type</th><th class="num">Volume</th><th></th></tr>';
     CAVE.contenants.forEach(function(c){
-      h += '<tr><td>'+esc(c.nom)+'</td><td>'+esc(CONT_TYPES[c.type])+'</td><td class="num">'+(c.vol ? fmt(c.vol,0)+' L' : '')+'</td><td><button type="button" class="btn ghost small'+(pendingDelCont === c.id ? ' danger' : '')+'" data-act="delc" data-c="'+esc(c.id)+'">'+(pendingDelCont === c.id ? 'Confirmer la suppression' : 'Supprimer')+'</button></td></tr>';
+      h += '<tr><td>'+esc(c.nom)+'</td><td>'+esc(CONT_TYPES[c.type])+'</td><td class="num">'+(c.vol ? esc(fmtHl(c.vol)) : '')+'</td><td><button type="button" class="btn ghost small'+(pendingDelCont === c.id ? ' danger' : '')+'" data-act="delc" data-c="'+esc(c.id)+'">'+(pendingDelCont === c.id ? 'Confirmer la suppression' : 'Supprimer')+'</button></td></tr>';
     });
     h += '</table></div></div>';
   }
   $("cv_conlist").innerHTML = h;
 }
 function renderCave(){
-  if(CV_TAB === null) setCvTab(CAVE.contenants.length ? "suivi" : "contenants");
+  if(CV_TAB === null) setCvTab(CAVE.contenants.length ? (CAVE.cuvees.length ? "suivi" : "cuvees") : "contenants");
   fillCaveSelects(); renderCvSuivi(); renderCvCuvees(); renderCvContenants();
 }
 function onCaveClick(ev){
@@ -1597,8 +1672,14 @@ function onCaveClick(ev){
     if(pendingDelCont === id){ CAVE.contenants = CAVE.contenants.filter(function(c){ return c.id !== id; }); CAVE.tomb.push({id:id, maj:now}); pendingDelCont = null; saveCave(); $("cn_msg").textContent = "Contenant supprimé."; }
     else { pendingDelCont = id; $("cn_msg").textContent = ""; }
     renderCave();
+  } else if(act === "delcuv"){
+    var vid = b.dataset.v;
+    if(CAVE.evenements.some(function(e){ return e.cuvee === vid; })){ pendingDelCuv = null; $("cu_msg").textContent = "Cette cuvée a des opérations : supprime-les d'abord."; renderCave(); return; }
+    if(pendingDelCuv === vid){ CAVE.cuvees = CAVE.cuvees.filter(function(c){ return c.id !== vid; }); CAVE.tomb.push({id:vid, maj:now}); pendingDelCuv = null; saveCave(); $("cu_msg").textContent = "Cuvée supprimée."; }
+    else { pendingDelCuv = vid; $("cu_msg").textContent = ""; }
+    renderCave();
   } else if(act === "goto"){
-    setCvTab("saisie"); $("cv_cont").value = b.dataset.c; cvAuto = true; $("cv_cuvee").value = ""; cvPrefill();
+    setCvTab("saisie"); $("cv_cont").value = b.dataset.c; cvAuto = true; $("cv_cuvee").value = ""; $("cv_mill").value = ""; cvPrefill();
     if(window.scrollTo) window.scrollTo(0, 0);
   }
 }
@@ -1616,7 +1697,7 @@ function doCaveCsv(){
 /* ===== Initialisation ===== */
 /* ===== Synchronisation Google Drive (dossier privé de l'appli) ===== */
 var GD_CLIENT_ID = "71447950925-sfo5bbbc7bvmtghfi3tbqjag2b7p4d21.apps.googleusercontent.com";
-var GD_SCOPE = "https://www.googleapis.com/auth/drive.appdata", GD_FILE = "chai-traitements.json", GD_FILE_CAVE = "chai-cuverie.json";
+var GD_SCOPE = "https://www.googleapis.com/auth/drive.appdata", GD_FILE = "chai-traitements.json", GD_FILE_CAVE = "chai-cuverie-2.json", GD_FILE_CAVE_OLD = "chai-cuverie.json";
 var GD = {err:false, token:null, exp:0, busy:false, client:null, cb:null, cbErr:null, timer:null};
 function gdLib(){
   return new Promise(function(res, rej){
@@ -1715,10 +1796,14 @@ function gdSync(){
     }).then(function(){
       /* Cuverie : fichier à part, créé seulement si elle sert, pour ne jamais toucher au fichier des traitements */
       return gdRemote(token, GD_FILE_CAVE, cleanCave).then(function(rc){
-        if(!rc.id && caveEmpty(CAVE)) return;
-        var mc = mergeCave(CAVE, rc.data || cleanCave(null));
-        CAVE = mc; saveCave(true);
-        return gdUpload(token, rc.id, {app:"outils-de-chai", type:"cuverie", version:1, maj:new Date().toISOString(), contenants:mc.contenants, evenements:mc.evenements, tomb:mc.tomb}, GD_FILE_CAVE);
+        /* Premier passage : l'ancien fichier (volumes en litres, cuvées en texte libre) est lu et converti, puis laissé intact */
+        var old = rc.id ? Promise.resolve({id:null, data:null}) : gdRemote(token, GD_FILE_CAVE_OLD, cleanCave);
+        return old.then(function(lg){
+          if(!rc.id && !lg.id && caveEmpty(CAVE)) return;
+          var mc = mergeCave(CAVE, rc.data || lg.data || cleanCave(null));
+          CAVE = mc; saveCave(true);
+          return gdUpload(token, rc.id, {app:"outils-de-chai", type:"cuverie", v:2, maj:new Date().toISOString(), contenants:mc.contenants, cuvees:mc.cuvees, evenements:mc.evenements, tomb:mc.tomb}, GD_FILE_CAVE);
+        });
       });
     });
   }).then(function(){
@@ -1774,9 +1859,12 @@ function init(){
   $("cv_type").addEventListener("change", onCvType);
   $("cv_orig").addEventListener("change", onCvOrig);
   $("cv_cont").addEventListener("change", function(){ cvPrefill(); });
-  $("cv_cuvee").addEventListener("input", function(){ cvAuto = false; });
+  $("cv_date").addEventListener("change", function(){ cvPrefill(); });
+  $("cv_cuvee").addEventListener("change", function(){ cvAuto = false; });
+  $("cv_mill").addEventListener("input", function(){ cvAuto = false; });
   $("cv_add").addEventListener("click", addEvent);
   $("cn_add").addEventListener("click", addContenant);
+  $("cu_add").addEventListener("click", addCuvee);
   $("cv_csv").addEventListener("click", doCaveCsv);
   ["cv_list","cv_cuveelist","cv_conlist"].forEach(function(id){ $(id).addEventListener("click", onCaveClick); });
   $("cv_list").addEventListener("toggle", function(ev){ var d = ev.target; if(d.dataset && d.dataset.c) openCont[d.dataset.c] = d.open; }, true);
