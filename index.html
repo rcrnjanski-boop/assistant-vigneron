@@ -710,7 +710,7 @@ function loadData(){
 function saveData(noSync){
   store.set("chai_cuivre", JSON.stringify({parcelles: DATA.parcelles}));
   store.set("chai_tomb", JSON.stringify(DATA.tomb));
-  if(!noSync) gdAuto();
+  if(!noSync){ store.set("chai_dirty","1"); gdAuto(); if(typeof renderChip === "function" && document.getElementById("syncchip")) renderChip(); }
 }
 
 /* ===== Navigation et label ===== */
@@ -1193,9 +1193,9 @@ function renderChip(){
   if(!on){ st = "off"; t = "Synchro Drive : activer"; }
   else if(GD.busy){ st = "busy"; t = "Synchronisation..."; }
   else if(GD.err){ st = "warn"; t = "Échec : réessayer"; }
-  else if(!live){ st = "warn"; t = "Synchroniser" + (last ? " (dernière "+ago(last)+")" : ""); }
-  else { st = "ok"; t = "Synchronisé" + (last ? " "+ago(last) : ""); }
-  c.setAttribute("data-s", st); c.textContent = t; c.title = (st === "warn" && !GD.err) ? "La session Google a expiré : appuie pour te reconnecter et synchroniser." : "";
+  else if(store.get("chai_dirty") === "1"){ st = "warn"; t = "Modifications à envoyer"; }
+  else { st = "ok"; t = last ? "Synchronisé "+ago(last) : "Synchronisé"; }
+  c.setAttribute("data-s", st); c.textContent = t; c.title = (st === "ok" && !live) ? "Tes modifications sont envoyées. Appuie pour récupérer celles faites sur un autre appareil." : (st === "warn" && !GD.err ? "Appuie pour envoyer tes modifications vers ton Drive." : "");
 }
 function onChip(){
   if(store.get("chai_gd") !== "1"){
@@ -1222,7 +1222,7 @@ function gdSync(){
       return gdUpload(token, rem.id, {app:"outils-de-chai", version:2, maj:new Date().toISOString(), parcelles:m.parcelles, tomb:m.tomb}).then(function(){ return m; });
     });
   }).then(function(){
-    store.set("chai_gdlast", new Date().toISOString());
+    store.set("chai_gdlast", new Date().toISOString()); store.set("chai_dirty", "0");
     gdStatus("Synchronisé avec ton Drive.", false); renderGd(); renderCuivre();
   }).catch(function(e){
     if(e && e.status === 401) GD.token = null;
