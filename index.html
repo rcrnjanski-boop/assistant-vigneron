@@ -276,6 +276,8 @@ footer p{margin:0 0 var(--s2)}
         <button type="button" class="btn" id="bk_export">Exporter ma sauvegarde</button>
         <button type="button" class="btn ghost" id="bk_copy">Copier le texte</button>
       </div>
+      <p class="note" style="margin-top:var(--s3)">La sauvegarde ci-dessus sert à restaurer l'appli, elle n'est pas lisible dans Excel. Pour ouvrir ton cahier dans Excel ou Google Sheets, ou le garder ailleurs, utilise l'export Excel :</p>
+      <div class="actions"><button type="button" class="btn" id="bk_csv">Exporter le cahier pour Excel (CSV)</button></div>
       <label for="bk_text" style="margin-top:var(--s4)">Texte de sauvegarde<span class="hint">Pour restaurer : colle ici le texte d'une sauvegarde, ou choisis un fichier ci-dessous.</span></label>
       <textarea id="bk_text" spellcheck="false"></textarea>
       <div class="grid" style="margin-top:var(--s3)">
@@ -624,6 +626,29 @@ function mergeData(L, R){
   });
   var tl = []; Object.keys(tomb).forEach(function(id){ tl.push({id:id, maj:tomb[id]}); });
   return {parcelles:out, tomb:cleanTomb(tl)};
+}
+/* Export lisible dans Excel (CSV français : point-virgule, virgule décimale, UTF-8 avec BOM) */
+function csvText(v){
+  var t = String(v == null ? "" : v);
+  if(/^[=+@\t\r]/.test(t)) t = "'" + t;
+  return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function csvNum(v){ return (v == null || v === "" || isNaN(Number(v))) ? "" : String(Math.round(Number(v)*100)/100).replace(".", ","); }
+function buildCsv(parcelles){
+  var rows = [];
+  (parcelles||[]).forEach(function(p){
+    (p.applis||[]).forEach(function(e){
+      var ty = e.type || "cuivre";
+      rows.push({d:e.date, p:p.nom, cols:[
+        csvText(p.nom), csvNum(p.ha),
+        csvText(e.annuel ? String(e.date).slice(0,4)+" (total de l'année)" : String(e.date).split("-").reverse().join("/")),
+        csvText(TYPE_LAB[ty] || "Autre"), csvText(e.produit||""), csvNum(e.dose), csvText(e.unite||""),
+        ty === "cuivre" ? csvNum(e.gha) : "", e.strict ? "Oui" : "", csvText(e.note||"")]});
+    });
+  });
+  rows.sort(function(a,b){ return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.p < b.p ? -1 : 1)); });
+  var head = ["Parcelle","Surface (ha)","Date","Type","Produit","Dose","Unité","Cuivre métal (g/ha)","Produit Spe1","Remarque"].join(";");
+  return "\ufeff" + [head].concat(rows.map(function(r){ return r.cols.join(";"); })).join("\r\n") + "\r\n";
 }
 /* ===== END CALC ===== */
 
@@ -1044,6 +1069,16 @@ function doExport(){
   } catch(e){}
   renderCuivre();
 }
+function doCsv(){
+  var m = $("bk_msg");
+  if(!DATA.parcelles.length){ m.textContent = "Rien à exporter : aucune parcelle."; return; }
+  try {
+    var blob = new Blob([buildCsv(DATA.parcelles)], {type:"text/csv;charset=utf-8"}), url = URL.createObjectURL(blob);
+    var a = document.createElement("a"); a.href = url; a.download = "cahier-traitements-"+todayISO()+".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    m.textContent = "Fichier Excel (CSV) généré. Il s'ouvre directement dans Excel ou Google Sheets.";
+  } catch(e){ m.textContent = "Export impossible sur cet appareil."; }
+}
 function doCopy(){
   var t = $("bk_text"); if(!t.value) t.value = exportJSON();
   t.select();
@@ -1197,6 +1232,7 @@ function init(){
   $("ct_add").addEventListener("click", addTotal);
   $("bk_export").addEventListener("click", doExport);
   $("bk_copy").addEventListener("click", doCopy);
+  $("bk_csv").addEventListener("click", doCsv);
   $("bk_import").addEventListener("click", function(){ prepImport($("bk_text").value); });
   $("bk_file").addEventListener("change", onFile);
   $("bk_confirm").addEventListener("click", confirmImport);
