@@ -1,6 +1,6 @@
 # Outils de chai
 
-Outils gratuits pour vignerons bio et biodynamie du Beaujolais : sulfitage, cuivre par parcelle, assemblage, croix de Saint-André, moût, collage, limites par label (Bio UE, Demeter, Biodyvin).
+Outils gratuits pour vignerons bio et biodynamie du Beaujolais : sulfitage, cahier de traitements par parcelle, cuverie (brouillon : contenants, opérations, cuvées), assemblage, croix de Saint-André, moût, collage, limites par label (Bio UE, Demeter, Biodyvin).
 
 Adresse : https://chai-bio.netsui.fr
 
