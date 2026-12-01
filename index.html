@@ -23,7 +23,11 @@
 html{color-scheme:light}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Work Sans",system-ui,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
 a{color:var(--terra)}
-header.top{max-width:880px;margin:0 auto;padding:var(--s6) var(--s4) var(--s3)}
+header.top{max-width:880px;margin:0 auto;padding:var(--s6) var(--s4) var(--s3);display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+header.top h1{margin:0}
+.syncchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:500;padding:6px 12px;min-height:36px;border-radius:999px;cursor:pointer;text-align:left}
+.syncchip::before{content:"";width:9px;height:9px;border-radius:50%;background:#a99b8c;flex:0 0 9px}
+.syncchip[data-s="ok"]::before{background:var(--ok)} .syncchip[data-s="warn"]::before{background:var(--warn)} .syncchip[data-s="busy"]::before{background:var(--sage)}
 .kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--sage);font-weight:600;margin:0 0 var(--s2)}
 h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(28px,6vw,40px);line-height:1.12;margin:0 0 var(--s3)}
 h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:24px;margin:0 0 var(--s2)}
@@ -114,6 +118,7 @@ footer p{margin:0 0 var(--s2)}
 
 <header class="top">
   <h1>Outils de chai</h1>
+  <button type="button" class="syncchip" id="syncchip" data-s="off">Synchro Drive</button>
 </header>
 
 <nav class="tabs" aria-label="Outils">
@@ -1120,7 +1125,7 @@ function calcDose(){
 /* ===== Synchronisation Google Drive (dossier privé de l'appli) ===== */
 var GD_CLIENT_ID = "71447950925-sfo5bbbc7bvmtghfi3tbqjag2b7p4d21.apps.googleusercontent.com";
 var GD_SCOPE = "https://www.googleapis.com/auth/drive.appdata", GD_FILE = "chai-traitements.json";
-var GD = {token:null, exp:0, busy:false, client:null, cb:null, cbErr:null, timer:null};
+var GD = {err:false, token:null, exp:0, busy:false, client:null, cb:null, cbErr:null, timer:null};
 function gdLib(){
   return new Promise(function(res, rej){
     if(window.google && window.google.accounts && window.google.accounts.oauth2) return res();
@@ -1174,15 +1179,41 @@ function gdUpload(token, id, payload){
   var mp = "--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+bd+"--";
   return gdApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {method:"POST", headers:{"Content-Type":"multipart/related; boundary="+bd}, body:mp}, token);
 }
-function gdStatus(html, bad){ var m = $("gd_msg"); m.innerHTML = html; m.className = bad ? "warnbox" : "note"; }
+function ago(iso){
+  var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if(!(m >= 0)) return "";
+  if(m < 1) return "à l'instant";
+  if(m < 60) return "il y a "+m+" min";
+  if(m < 24*60) return "il y a "+Math.round(m/60)+" h";
+  return "le "+new Date(iso).toLocaleDateString("fr-FR");
+}
+function renderChip(){
+  var c = $("syncchip"), on = store.get("chai_gd") === "1", last = store.get("chai_gdlast"), live = GD.token && Date.now() < GD.exp - 60000, t, st;
+  if(!on){ st = "off"; t = "Synchro Drive : activer"; }
+  else if(GD.busy){ st = "busy"; t = "Synchronisation..."; }
+  else if(GD.err){ st = "warn"; t = "Synchro en échec : réessayer"; }
+  else if(!live){ st = "warn"; t = "Appuie pour synchroniser" + (last ? " (dernière : "+ago(last)+")" : ""); }
+  else { st = "ok"; t = "Synchronisé" + (last ? " "+ago(last) : ""); }
+  c.setAttribute("data-s", st); c.textContent = t;
+}
+function onChip(){
+  if(store.get("chai_gd") !== "1"){
+    location.hash = "#cuivre"; setCuTab("donnees"); renderCuivre();
+    var b = $("gd_btn"); if(b){ if(b.scrollIntoView) b.scrollIntoView({block:"center"}); b.focus(); }
+    return;
+  }
+  gdSync();
+}
+function gdStatus(html, bad){ var m = $("gd_msg"); m.innerHTML = html; m.className = bad ? "warnbox" : "note"; renderChip(); }
 function renderGd(){
   var on = store.get("chai_gd") === "1", last = store.get("chai_gdlast");
   $("gd_btn").textContent = on ? "Synchroniser maintenant" : "Activer la synchronisation Google Drive";
   $("gd_last").textContent = last ? "Dernière synchronisation : "+new Date(last).toLocaleString("fr-FR")+"." : (on ? "Pas encore synchronisé sur cet appareil." : "Non activée : rien n'est envoyé.");
+  renderChip();
 }
 function gdSync(){
   if(GD.busy) return Promise.resolve();
-  GD.busy = true; gdStatus("Synchronisation en cours...", false);
+  GD.busy = true; GD.err = false; gdStatus("Synchronisation en cours...", false);
   return gdToken().then(function(token){
     return gdRemote(token).then(function(rem){
       var m = mergeData({parcelles:DATA.parcelles, tomb:DATA.tomb}, rem.data || {parcelles:[], tomb:[]});
@@ -1199,8 +1230,8 @@ function gdSync(){
     else if(e && e.status === 401) t = "La connexion Google a expiré : appuie à nouveau sur le bouton.";
     else if(e && e.status === 403) t = "Google a refusé l'accès (compte non autorisé pour ce test, ou accès Drive refusé). Tes données locales sont intactes.";
     else if(e && e.message && e.message !== "http") t = "Connexion Google annulée ou refusée. Tes données locales sont intactes.";
-    gdStatus(t, true);
-  }).then(function(){ GD.busy = false; });
+    GD.err = true; gdStatus(t, true);
+  }).then(function(){ GD.busy = false; renderChip(); });
 }
 function gdAuto(){
   if(!GD.token || Date.now() >= GD.exp - 60000) return;
@@ -1237,7 +1268,8 @@ function init(){
   $("bk_file").addEventListener("change", onFile);
   $("bk_confirm").addEventListener("click", confirmImport);
   $("gd_btn").addEventListener("click", gdSync);
-  renderGd();
+  $("syncchip").addEventListener("click", onChip);
+  renderGd(); renderChip(); setInterval(renderChip, 60000);
   if(store.get("chai_gd") === "1") gdLib().catch(function(){});
   Object.keys(map).forEach(function(k){ map[k](); });
   var saved = store.get("chai_label");
