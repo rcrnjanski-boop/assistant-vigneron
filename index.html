@@ -252,6 +252,7 @@ footer p{margin:0 0 var(--s2)}
       <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button><button type="button" class="btn ghost" id="gd_off" hidden>Se déconnecter de Drive</button></div>
       <p class="note" id="gd_acct" hidden></p>
       <p class="note" id="gd_last"></p>
+      <p class="note" id="gd_detail"></p>
       <p class="note" id="gd_msg" aria-live="polite"></p>
     </div>
 
@@ -570,7 +571,7 @@ footer p{margin:0 0 var(--s2)}
 
 <footer>
   <p>Aide au calcul, sans recommandation de traitement ni garantie : vérifie toujours auprès de ton certificateur. Tes données restent sur ton appareil, ou dans ton propre Drive si tu actives la synchro.</p>
-  <p>Version 1.5 (cuverie en brouillon), décembre 2026. <a href="confidentialite.html">Confidentialité</a> &middot; <a href="conditions.html">Conditions d'utilisation</a></p>
+  <p>Version 1.6 (cuverie en brouillon), décembre 2026. <a href="confidentialite.html">Confidentialité</a> &middot; <a href="conditions.html">Conditions d'utilisation</a></p>
 </footer>
 
 <script>
@@ -1962,7 +1963,7 @@ function doCaveCsv(){
 /* ===== Synchronisation Google Drive (dossier privé de l'appli) ===== */
 var GD_CLIENT_ID = "71447950925-sfo5bbbc7bvmtghfi3tbqjag2b7p4d21.apps.googleusercontent.com";
 var GD_SCOPE = "https://www.googleapis.com/auth/drive.appdata", GD_FILE = "chai-traitements.json", GD_FILE_CAVE = "chai-cuverie-2.json", GD_FILE_CAVE_OLD = "chai-cuverie.json";
-var GD = {err:false, token:null, exp:0, busy:false, client:null, cb:null, cbErr:null, timer:null};
+var GD = {info:{}, err:false, token:null, exp:0, busy:false, client:null, cb:null, cbErr:null, timer:null};
 function gdLib(){
   return new Promise(function(res, rej){
     if(window.google && window.google.accounts && window.google.accounts.oauth2) return res();
@@ -2000,15 +2001,24 @@ function gdApi(url, opts, token){
 }
 function parseTrait(o){ var c = cleanImport(o); return c ? {parcelles:c, tomb:cleanTomb(o.tomb)} : {parcelles:[], tomb:[]}; }
 function gdRemote(token, name, parse){
+  /* Lit TOUTES les copies du fichier (si deux appareils en ont créé chacun une, elles sont fusionnées) : id = la plus récente, extra = les autres */
   var q = encodeURIComponent("name='"+name+"'");
-  return gdApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=10&fields=files(id)&q="+q, {}, token).then(function(r){ return r.json(); }).then(function(j){
-    var f = j.files && j.files[0];
-    if(!f) return {id:null, data:null};
-    return gdApi("https://www.googleapis.com/drive/v3/files/"+f.id+"?alt=media", {}, token).then(function(r){ return r.text(); }).then(function(t){
-      var o = null; try { o = JSON.parse(t); } catch(e){}
-      return {id:f.id, data:parse(o)};
-    });
+  return gdApi("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=20&fields=files(id,modifiedTime)&q="+q, {}, token).then(function(r){ return r.json(); }).then(function(j){
+    var fl = (j.files || []).slice().sort(function(x, y){ return String(y.modifiedTime || "").localeCompare(String(x.modifiedTime || "")); });
+    if(!fl.length) return {id:null, data:null, extra:[]};
+    return Promise.all(fl.map(function(f){
+      return gdApi("https://www.googleapis.com/drive/v3/files/"+f.id+"?alt=media", {}, token).then(function(r){ return r.text(); }).then(function(t){
+        var o = null; try { o = JSON.parse(t); } catch(e){}
+        return {id:f.id, data:parse(o)};
+      });
+    })).then(function(all){ return {id:all[0].id, data:all[0].data, extra:all.slice(1)}; });
   });
+}
+/* Supprime les copies en trop, seulement après que la fusion a été envoyée dans la copie gardée */
+function gdClean(token, extra){
+  return (extra || []).reduce(function(p, x){
+    return p.then(function(){ return gdApi("https://www.googleapis.com/drive/v3/files/"+x.id, {method:"DELETE"}, token).catch(function(){}); });
+  }, Promise.resolve());
 }
 function gdUpload(token, id, payload, name){
   var body = JSON.stringify(payload);
@@ -2069,17 +2079,24 @@ function renderGd(){
   a.hidden = !on; a.textContent = ""; 
   if(on){ a.appendChild(document.createTextNode("Compte Google : ")); if(who){ var b = document.createElement("strong"); b.textContent = who; a.appendChild(b); } else a.appendChild(document.createTextNode("affiché après la prochaine synchronisation")); }
   $("gd_last").textContent = last ? "Dernière synchronisation : "+new Date(last).toLocaleString("fr-FR")+"." : (on ? "Pas encore synchronisé sur cet appareil." : "Non activée : rien n'est envoyé.");
+  var di = GD.info || {}, dt = [];
+  if(on && di.tr) dt.push("Traitements dans le Drive : "+plural(di.tr.n, "parcelle")+(di.tr.files > 1 ? " ("+di.tr.files+" copies fusionnées)" : "")+".");
+  if(on && di.cave) dt.push("Cuverie dans le Drive : "+plural(di.cave.c, "contenant")+", "+plural(di.cave.v, "cuvée")+", "+plural(di.cave.e, "opération")+(di.cave.files > 1 ? " ("+di.cave.files+" copies fusionnées)" : "")+".");
+  else if(on && di.tr) dt.push("Cuverie : rien à envoyer, aucun fichier créé.");
+  $("gd_detail").textContent = dt.join(" ");
   renderChip();
 }
 function gdSync(){
   if(GD.busy) return Promise.resolve();
-  GD.busy = true; GD.err = false; gdStatus("Synchronisation en cours...", false);
+  GD.busy = true; GD.err = false; GD.info = {}; gdStatus("Synchronisation en cours...", false);
   return gdToken().then(function(token){
     gdWho(token);
     return gdRemote(token, GD_FILE, parseTrait).then(function(rem){
       var m = mergeData({parcelles:DATA.parcelles, tomb:DATA.tomb}, rem.data || {parcelles:[], tomb:[]});
+      (rem.extra || []).forEach(function(x){ m = mergeData(m, x.data || {parcelles:[], tomb:[]}); });
+      GD.info.tr = {files:(rem.id ? 1 : 0) + (rem.extra || []).length, n:m.parcelles.length};
       DATA.parcelles = m.parcelles; DATA.tomb = m.tomb; saveData(true);
-      return gdUpload(token, rem.id, {app:"outils-de-chai", version:2, maj:new Date().toISOString(), parcelles:m.parcelles, tomb:m.tomb}, GD_FILE);
+      return gdUpload(token, rem.id, {app:"outils-de-chai", version:2, maj:new Date().toISOString(), parcelles:m.parcelles, tomb:m.tomb}, GD_FILE).then(function(){ return gdClean(token, rem.extra); });
     }).then(function(){
       /* Cuverie : fichier à part, créé seulement si elle sert, pour ne jamais toucher au fichier des traitements */
       return gdRemote(token, GD_FILE_CAVE, cleanCave).then(function(rc){
@@ -2088,8 +2105,10 @@ function gdSync(){
         return old.then(function(lg){
           if(!rc.id && !lg.id && caveEmpty(CAVE)) return;
           var mc = mergeCave(CAVE, rc.data || lg.data || cleanCave(null));
+          (rc.extra || []).forEach(function(x){ mc = mergeCave(mc, x.data || cleanCave(null)); });
           CAVE = mc; saveCave(true);
-          return gdUpload(token, rc.id, {app:"outils-de-chai", type:"cuverie", v:2, maj:new Date().toISOString(), contenants:mc.contenants, cuvees:mc.cuvees, evenements:mc.evenements, tomb:mc.tomb}, GD_FILE_CAVE);
+          GD.info.cave = {files:(rc.id ? 1 : 0) + (rc.extra || []).length, c:mc.contenants.length, v:mc.cuvees.length, e:mc.evenements.length};
+          return gdUpload(token, rc.id, {app:"outils-de-chai", type:"cuverie", v:2, maj:new Date().toISOString(), contenants:mc.contenants, cuvees:mc.cuvees, evenements:mc.evenements, tomb:mc.tomb}, GD_FILE_CAVE).then(function(){ return gdClean(token, rc.extra); });
         });
       });
     });
