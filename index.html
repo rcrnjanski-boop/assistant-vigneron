@@ -249,7 +249,7 @@ footer p{margin:0 0 var(--s2)}
     <div class="card">
       <h3 style="margin-top:0">Synchronisation Google Drive</h3>
       <p class="note">Garde les mêmes données sur ton téléphone et ton ordinateur. Elles sont écrites dans un dossier caché de ton propre Drive, que seule cette appli peut lire : elles ne passent par aucun autre serveur. Tant que tu n'actives pas la synchro, rien n'est envoyé. À chaque nouvelle session, une fenêtre Google s'ouvre : appuie sur le bouton ci-dessous.</p>
-      <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button></div>
+      <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button><button type="button" class="btn ghost" id="gd_off" hidden>Se déconnecter de Drive</button></div>
       <p class="note" id="gd_acct" hidden></p>
       <p class="note" id="gd_last"></p>
       <p class="note" id="gd_msg" aria-live="polite"></p>
@@ -2029,9 +2029,9 @@ function renderChip(){
   var c = $("syncchip"), on = store.get("chai_gd") === "1", last = store.get("chai_gdlast"), live = GD.token && Date.now() < GD.exp - 60000, t, st;
   if(!on){ st = "off"; t = "Drive non connecté"; }
   else if(GD.busy){ st = "busy"; t = "Synchronisation..."; }
-  else if(GD.err){ st = "warn"; t = "Échec de la synchro : réessayer"; }
-  else if(store.get("chai_dirty") === "1"){ st = "warn"; t = "Modifications non envoyées"; }
-  else { st = "ok"; t = last ? "Sauvegardé sur Drive "+ago(last) : "Sauvegardé sur Drive"; }
+  else if(GD.err){ st = "warn"; t = "Échec : réessayer"; }
+  else if(store.get("chai_dirty") === "1"){ st = "warn"; t = "À envoyer sur Drive"; }
+  else { st = "ok"; t = "Drive à jour"; }
   c.setAttribute("data-s", st); c.textContent = t; var who = store.get("chai_gdmail"); c.title = (who && on ? "Compte : "+who+". " : "") + ((st === "ok" && !live) ? "Tes modifications sont envoyées. Appuie pour récupérer celles faites sur un autre appareil." : (st === "warn" && !GD.err ? "Appuie pour envoyer tes modifications vers ton Drive." : (st === "off" ? "Appuie pour connecter ton Google Drive." : "")));
 }
 function onChip(){
@@ -2048,9 +2048,22 @@ function gdWho(token){
     if(m){ store.set("chai_gdmail", String(m).slice(0,120)); renderGd(); }
   }).catch(function(){});
 }
+var GD_OFF_ASK = false;
+function gdLogout(){
+  if(!GD_OFF_ASK){ GD_OFF_ASK = true; renderGd(); return; }
+  GD_OFF_ASK = false;
+  var tk = GD.token;
+  try { if(tk && window.google && window.google.accounts && window.google.accounts.oauth2.revoke) window.google.accounts.oauth2.revoke(tk, function(){}); } catch(e){}
+  GD.token = null; GD.exp = 0; GD.err = false; GD.busy = false; clearTimeout(GD.timer);
+  ["chai_gd","chai_gdmail","chai_gdlast","chai_dirty"].forEach(function(k){ store.set(k, ""); });
+  renderGd();
+  gdStatus("Déconnecté de Drive. Tes données restent sur cet appareil, et le fichier déjà envoyé reste dans ton Drive. Pour une autre connexion, tu pourras choisir un autre compte.", false);
+}
 function gdStatus(html, bad){ var m = $("gd_msg"); m.innerHTML = html; m.className = bad ? "warnbox" : "note"; renderChip(); }
 function renderGd(){
   var on = store.get("chai_gd") === "1", last = store.get("chai_gdlast");
+  var go = $("gd_off"); go.hidden = !on; go.textContent = GD_OFF_ASK ? "Confirmer la déconnexion" : "Se déconnecter de Drive";
+  if(!on) GD_OFF_ASK = false;
   $("gd_btn").textContent = on ? "Synchroniser maintenant" : "Activer la synchronisation Google Drive";
   var who = store.get("chai_gdmail"), a = $("gd_acct");
   a.hidden = !on; a.textContent = ""; 
@@ -2172,6 +2185,7 @@ function init(){
   $("bk_confirm").addEventListener("click", confirmImport);
   $("gd_btn").addEventListener("click", gdSync);
   $("syncchip").addEventListener("click", onChip);
+  $("gd_off").addEventListener("click", gdLogout);
   renderGd(); renderChip(); setInterval(renderChip, 60000);
   if(store.get("chai_gd") === "1") gdLib().then(gdSilent).catch(function(){});
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") gdSilent(); });
