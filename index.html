@@ -182,8 +182,13 @@ footer p{margin:0 0 var(--s2)}
   <div class="cusec" id="cs-saisie" hidden>
     <div class="card">
       <h3 style="margin-top:0" id="ca_title">Saisir un traitement</h3>
-      <div class="grid">
-        <div><label for="ca_par">Parcelle</label><select id="ca_par"></select></div>
+      <div id="ca_parbox">
+        <label id="ca_parlab">Parcelles traitées<span class="hint">Coche toutes celles du même passage : une ligne est créée par parcelle, avec la même dose par hectare</span></label>
+        <div id="ca_parcs" role="group" aria-labelledby="ca_parlab"></div>
+        <p class="note" id="ca_surf" style="margin:var(--s2) 0 0"></p>
+      </div>
+      <div id="ca_parone" hidden style="margin-bottom:var(--s4)"><label for="ca_par">Parcelle</label><select id="ca_par"></select></div>
+      <div class="grid" style="margin-top:var(--s4)">
         <div><label for="ca_date">Date</label><input type="date" id="ca_date"></div>
         <div><label for="ca_type">Type de traitement</label><select id="ca_type"><option value="cuivre">Cuivre</option><option value="soufre">Soufre</option><option value="biodynamie">Biodynamie (préparation, tisane)</option><option value="autre">Autre</option></select></div>
       </div>
@@ -195,6 +200,16 @@ footer p{margin:0 0 var(--s2)}
       <div class="grid" style="margin-top:var(--s4)" id="ca_ammbox">
         <div><label for="ca_amm">N° d'autorisation (AMM)<span class="hint">7 chiffres, sur l'étiquette ou sur E-Phy. Repris tout seul pour un produit déjà saisi.</span></label><input type="text" inputmode="numeric" id="ca_amm" maxlength="7" autocomplete="off"></div>
       </div>
+
+      <details id="ca_bdet" style="margin-top:var(--s4)">
+        <summary class="note" style="cursor:pointer">Préparer la bouillie (facultatif)</summary>
+        <p class="note">Calcul d'aide : la dose et le volume restent ceux de l'étiquette et de ton pulvérisateur. Le calcul se base sur les parcelles cochées et la dose par hectare ci-dessus.</p>
+        <div class="grid">
+          <div><label for="ca_vha">Volume de bouillie par hectare (L/ha)<span class="hint">Le réglage de ton pulvérisateur</span></label><input type="text" inputmode="decimal" id="ca_vha"></div>
+          <div><label for="ca_cuve">Capacité de la cuve (L)<span class="hint">Facultatif</span></label><input type="text" inputmode="decimal" id="ca_cuve"></div>
+        </div>
+        <div class="result" id="ca_bout" aria-live="polite"></div>
+      </details>
       <div id="ca_cubox">
         <div class="grid" style="margin-top:var(--s4)">
           <div><label for="ca_tn">Cuivre métal du produit (g par kg ou par L)<span class="hint">Sur l'étiquette ou sur E-Phy. Une teneur de 20 % équivaut à 200 g/kg.</span></label><input type="text" inputmode="decimal" id="ca_tn"></div>
@@ -745,7 +760,7 @@ function cleanImport(obj){
       var un = String(e.unite||""); if(UNITES.indexOf(un) < 0) un = "";
       var dz = (e.dose===null||e.dose===undefined||e.dose==="") ? null : Number(e.dose);
       ap.push({id:String(e.id||("a"+i+"_"+j)), date:String(e.date), produit:String(e.produit||"").slice(0,120), gha:Number(e.gha), strict:!!e.strict, annuel:!!e.annuel,
-               type:ty, dose:(dz!==null && dz>=0 ? dz : null), unite:un, amm:cleanDigits(e.amm,7), note:String(e.note||"").slice(0,200), maj:String(e.maj||"").slice(0,30)});
+               type:ty, dose:(dz!==null && dz>=0 ? dz : null), unite:un, amm:cleanDigits(e.amm,7), pass:cleanTxt(e.pass,24), note:String(e.note||"").slice(0,200), maj:String(e.maj||"").slice(0,30)});
     }
     out.push({id:String(p.id||("p"+i)), nom:p.nom.slice(0,80), ha:(p.ha===null||p.ha===undefined||p.ha==="")?null:Number(p.ha), ilot:cleanTxt(p.ilot,4), parc:cleanTxt(p.parc,3), insee:cleanDigits(p.insee,5), applis:ap, maj:String(p.maj||"").slice(0,30)});
   }
@@ -1062,6 +1077,27 @@ function ammFromProduct(parcelles, produit){
   }); });
   return best;
 }
+/* Préparation de la bouillie : quantités pour une surface, une dose par hectare et un volume de bouillie par hectare */
+function bouillie(ha, dose, unite, vha, cuve){
+  if(!(ha > 0) || !(dose > 0) || ["kg/ha","L/ha","g/ha"].indexOf(unite) < 0) return null;
+  var u = unite.split("/")[0], r = {ha:ha, dose:dose, unite:unite, u:u, prod:dose*ha};
+  if(vha > 0){
+    r.vha = vha; r.vol = vha*ha; r.conc = r.prod / (r.vol/100); r.liquide = (u === "L");
+    r.eau = r.liquide ? r.vol - r.prod : r.vol; r.neg = r.eau < 0;
+    if(cuve > 0){
+      r.cuve = cuve; r.haCuve = cuve/vha; r.prodCuve = dose*r.haCuve; r.eauCuve = r.liquide ? cuve - r.prodCuve : cuve;
+      r.pleines = Math.floor(r.vol/cuve + 1e-9); r.reste = r.vol - r.pleines*cuve; if(r.reste < 0.5) r.reste = 0;
+      r.prodReste = dose*(r.reste/vha);
+    }
+  }
+  return r;
+}
+function fmtQ(v, u){
+  if(u === "kg" && v < 1) return fmt(v*1000, 0)+" g";
+  if(u === "g" && v >= 1000) return fmt(v/1000, 2)+" kg";
+  if(u === "L" && v < 1) return fmt(v*1000, 0)+" mL";
+  return fmt(v, v < 10 ? 2 : 1)+" "+u;
+}
 /* ===== END CALC ===== */
 
 var SOURCES = [
@@ -1368,6 +1404,47 @@ function fillParSelects(){
   var a = $("ca_par"), t = $("ct_par"), va = a.value, vt = t.value;
   a.innerHTML = h; t.innerHTML = h;
   if(va) a.value = va; if(vt) t.value = vt;
+  renderParChecks();
+}
+var CA_SEL = {};
+function renderParChecks(){
+  var box = $("ca_parcs"), ps = DATA.parcelles, h = "";
+  Object.keys(CA_SEL).forEach(function(k){ if(!findPar(k)) delete CA_SEL[k]; });
+  if(ps.length === 1 && !Object.keys(CA_SEL).length) CA_SEL[ps[0].id] = true;
+  if(!ps.length){ box.innerHTML = '<p class="note" style="margin:0">Ajoute d\'abord une parcelle (onglet Parcelles).</p>'; $("ca_surf").textContent = ""; return; }
+  ps.forEach(function(p){
+    h += '<label style="display:flex;align-items:center;gap:10px;margin:0 0 4px;min-height:40px;font-weight:400"><input type="checkbox" data-pid="'+esc(p.id)+'"'+(CA_SEL[p.id] ? ' checked' : '')+'> <span>'+esc(p.nom)+(p.ha > 0 ? ' <span class="sub">'+fmt(p.ha,2)+' ha</span>' : ' <span class="sub">surface à renseigner</span>')+'</span></label>';
+  });
+  if(ps.length > 1) h += '<div class="actions" style="margin-top:var(--s2)"><button type="button" class="btn ghost small" id="ca_all">Tout cocher</button><button type="button" class="btn ghost small" id="ca_none">Tout décocher</button></div>';
+  box.innerHTML = h;
+  calcBouillie();
+}
+function selParcelles(){
+  if(CA_EDIT){ var p = findPar(CA_EDIT.p); return p ? [p] : []; }
+  return DATA.parcelles.filter(function(p){ return CA_SEL[p.id]; });
+}
+function calcBouillie(){
+  var ps = selParcelles(), ha = 0, miss = 0;
+  ps.forEach(function(p){ if(p.ha > 0) ha += p.ha; else miss++; });
+  var sf = $("ca_surf");
+  sf.textContent = ps.length ? ps.length+" parcelle"+(ps.length > 1 ? "s" : "")+", "+fmt(ha,2)+" ha"+(miss ? " (surface manquante pour "+miss+" parcelle"+(miss > 1 ? "s" : "")+")" : "")+"." : "Aucune parcelle cochée.";
+  var o = $("ca_bout"), dose = num("ca_dose"), vha = num("ca_vha"), cuve = num("ca_cuve");
+  var r = bouillie(ha, dose, $("ca_unit").value, vha, cuve);
+  if(!r){ o.innerHTML = '<p class="mut" style="margin:0">Coche au moins une parcelle avec une surface, et entre la dose par hectare.</p>'; return; }
+  var h = '<p class="big">'+fmtQ(r.prod, r.u)+' de produit</p><p>Pour '+fmt(r.ha,2)+' ha ('+ps.length+' parcelle'+(ps.length > 1 ? 's' : '')+') à '+fmt(r.dose, 2)+' '+esc(r.unite)+'.</p>';
+  if(r.vol){
+    h += '<ul class="tight"><li>Bouillie totale : '+fmt(r.vol,0)+' L ('+fmt(r.vha,0)+' L/ha).</li>';
+    if(r.neg) h += '<li><strong>Le volume de produit dépasse celui de la bouillie : vérifie les valeurs saisies.</strong></li>';
+    else h += '<li>Eau à ajouter : '+(r.liquide ? '' : 'environ ')+fmt(r.eau,0)+' L'+(r.liquide ? ' (volume du produit déduit)' : ' (volume du produit négligé)')+'.</li>';
+    h += '<li>Concentration obtenue : '+fmt(r.conc, r.conc < 10 ? 2 : 1)+' '+esc(r.u)+'/hL.</li>';
+    if(r.cuve){
+      h += '<li>Une cuve pleine ('+fmt(r.cuve,0)+' L) couvre '+fmt(r.haCuve,2)+' ha : '+fmtQ(r.prodCuve, r.u)+' de produit et '+fmt(Math.max(0,r.eauCuve),0)+' L d\'eau.</li>';
+      if(r.pleines === 0) h += '<li>Une seule cuve suffit, remplie à '+fmt(r.vol,0)+' L.</li>';
+      else h += '<li>'+r.pleines+' cuve'+(r.pleines > 1 ? 's' : '')+' pleine'+(r.pleines > 1 ? 's' : '')+(r.reste ? ', puis une cuve de '+fmt(r.reste,0)+' L avec '+fmtQ(r.prodReste, r.u)+' de produit' : '')+'.</li>';
+    }
+    h += '</ul>';
+  }
+  o.innerHTML = h;
 }
 var CU_TAB = null, openPar = {};
 function setCuTab(k){
@@ -1454,36 +1531,41 @@ function editParcelle(p){
 }
 function resetApplForm(){
   ["ca_gha","ca_dose","ca_note","ca_prod","ca_amm","ca_tn"].forEach(function(i){ $(i).value = ""; });
-  $("ca_strict").checked = false; $("ca_par").disabled = false;
+  $("ca_strict").checked = false; $("ca_par").disabled = false; $("ca_parbox").hidden = false; $("ca_parone").hidden = true;
   CA_EDIT = null; $("ca_title").textContent = "Saisir un traitement"; $("ca_add").textContent = "Enregistrer le traitement"; $("ca_cancel").hidden = true;
+  renderParChecks();
 }
 function addApplication(){
-  var p = findPar($("ca_par").value), date = $("ca_date").value, m = $("ca_msg"), type = $("ca_type").value;
+  var ps = selParcelles(), p = ps[0], date = $("ca_date").value, m = $("ca_msg"), type = $("ca_type").value;
   var dose = num("ca_dose"), g = num("ca_gha"), amm = $("ca_amm").value.trim();
-  if(!p){ m.textContent = "Choisis d'abord une parcelle."; return; }
+  if(!p){ m.textContent = DATA.parcelles.length ? "Coche au moins une parcelle." : "Ajoute d'abord une parcelle."; return; }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ m.textContent = "Entre une date."; return; }
   if(type === "cuivre" && !(g > 0)){ m.textContent = "Entre le cuivre métal en g/ha, ou calcule-le depuis la dose."; return; }
   if(type !== "cuivre" && !$("ca_prod").value.trim()){ m.textContent = "Entre le nom du produit ou de la préparation."; $("ca_prod").focus(); return; }
   if(type === "biodynamie") amm = "";
   if(amm && !/^\d{7}$/.test(amm)){ m.textContent = "Le n° d'AMM compte 7 chiffres."; $("ca_amm").focus(); return; }
-  var now = new Date().toISOString(), ed = null;
+  var now = new Date().toISOString(), ed = null, pass = "g"+uid();
   if(CA_EDIT){ for(var i=0;i<p.applis.length;i++){ if(p.applis[i].id === CA_EDIT.a) ed = p.applis[i]; } }
-  var line = {id:(ed ? ed.id : "a"+uid()), date:date, produit:$("ca_prod").value.trim().slice(0,120), gha:(type==="cuivre" ? g : 0), strict:(type==="cuivre" && $("ca_strict").checked), annuel:false,
-    type:type, dose:(dose>0 ? dose : null), unite:(dose>0 ? $("ca_unit").value : ""), amm:amm, note:$("ca_note").value.trim().slice(0,200), maj:now};
-  if(ed){ p.applis[p.applis.indexOf(ed)] = line; } else p.applis.push(line);
-  p.maj = now;
+  function mk(id, keepPass){
+    return {id:id, date:date, produit:$("ca_prod").value.trim().slice(0,120), gha:(type==="cuivre" ? g : 0), strict:(type==="cuivre" && $("ca_strict").checked), annuel:false,
+      type:type, dose:(dose>0 ? dose : null), unite:(dose>0 ? $("ca_unit").value : ""), amm:amm, pass:(keepPass || pass), note:$("ca_note").value.trim().slice(0,200), maj:now};
+  }
+  if(ed){ p.applis[p.applis.indexOf(ed)] = mk(ed.id, ed.pass || ""); p.maj = now; }
+  else ps.forEach(function(q){ q.applis.push(mk("a"+uid())); q.maj = now; });
   resetApplForm();
-  m.textContent = ed ? "Traitement modifié." : "Traitement enregistré.";
+  m.textContent = ed ? "Traitement modifié." : (ps.length > 1 ? "Traitement enregistré sur "+ps.length+" parcelles." : "Traitement enregistré.");
   saveData(); renderCuivre();
 }
 function editApplication(p, e){
   CA_EDIT = {p:p.id, a:e.id};
   setCuTab("saisie");
+  $("ca_parbox").hidden = true; $("ca_parone").hidden = false;
   $("ca_par").value = p.id; $("ca_par").disabled = true; $("ca_date").value = e.date; $("ca_type").value = e.type || "cuivre"; onTypeChange();
   $("ca_prod").value = e.produit || ""; $("ca_dose").value = e.dose ? String(e.dose).replace(".", ",") : ""; if(e.unite) $("ca_unit").value = e.unite;
   $("ca_amm").value = e.amm || ""; $("ca_tn").value = ""; $("ca_gha").value = (e.type || "cuivre") === "cuivre" ? String(Math.round(e.gha*10)/10).replace(".", ",") : "";
   $("ca_strict").checked = !!e.strict; $("ca_note").value = e.note || "";
   $("ca_title").textContent = "Modifier un traitement"; $("ca_add").textContent = "Enregistrer les modifications"; $("ca_cancel").hidden = false; $("ca_msg").textContent = "";
+  calcBouillie();
   if($("ca_title").scrollIntoView) $("ca_title").scrollIntoView({block:"start"});
 }
 function onTypeChange(){
@@ -2023,6 +2105,18 @@ function init(){
   $("cp_add").addEventListener("click", addParcelle);
   $("ca_add").addEventListener("click", addApplication);
   $("ca_dose").addEventListener("input", calcDose);
+  $("ca_dose").addEventListener("input", calcBouillie);
+  $("ca_unit").addEventListener("change", calcBouillie);
+  ["ca_vha","ca_cuve"].forEach(function(i){
+    $(i).value = store.get("chai_"+i) || "";
+    $(i).addEventListener("input", function(){ store.set("chai_"+i, $(i).value); calcBouillie(); });
+  });
+  $("ca_parcs").addEventListener("change", function(ev){ var c = ev.target; if(c && c.dataset && c.dataset.pid){ if(c.checked) CA_SEL[c.dataset.pid] = true; else delete CA_SEL[c.dataset.pid]; calcBouillie(); } });
+  $("ca_parcs").addEventListener("click", function(ev){
+    var b = ev.target.closest("button"); if(!b) return;
+    CA_SEL = {}; if(b.id === "ca_all") DATA.parcelles.forEach(function(p){ CA_SEL[p.id] = true; });
+    renderParChecks();
+  });
   $("ca_tn").addEventListener("input", calcDose);
   $("ca_unit").addEventListener("change", calcDose);
   $("ca_type").addEventListener("change", onTypeChange);
