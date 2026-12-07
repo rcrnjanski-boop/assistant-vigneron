@@ -100,7 +100,7 @@ input[type=checkbox]{width:20px;height:20px;margin-right:8px;vertical-align:midd
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 20px;border-radius:999px;border:1px solid var(--terra);background:var(--terra);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--terra)}
 .btn.small{min-height:36px;padding:4px 14px;font-size:14px}
-.btn.danger{border-color:var(--bad);background:var(--bad)}
+.btn.danger{border-color:var(--bad);background:var(--bad);color:#fff}
 .actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
 .result{margin-top:var(--s5);padding:var(--s4);border-radius:var(--r);background:#f3ece0}
 .result .big{font-family:Fraunces,Georgia,serif;font-size:28px;font-weight:600;margin:0}
@@ -2114,6 +2114,17 @@ function gdSilent(){
   gdSilentAt = Date.now();
   gdToken(true).then(function(){ renderChip(); return gdSync(); }).catch(function(){});
 }
+/* Synchro automatique : toutes les 5 minutes tant que la page est ouverte (récupère aussi ce qui a été fait sur l'autre appareil), et au retour sur l'onglet si la dernière date de plus de 2 minutes. Sans jeton valide, on tente le renouvellement silencieux. */
+var GD_EVERY = 5*60000;
+function gdTick(){
+  if(store.get("chai_gd") !== "1" || GD.busy || document.visibilityState === "hidden") return;
+  if(GD.token && Date.now() < GD.exp - 60000) gdSync(); else gdSilent();
+}
+function gdOnVisible(){
+  if(document.visibilityState !== "visible" || store.get("chai_gd") !== "1") return;
+  var last = Date.parse(store.get("chai_gdlast") || "");
+  if(GD.token && Date.now() < GD.exp - 60000){ if(!(Date.now() - last < 120000)) gdSync(); } else gdSilent();
+}
 function gdAuto(){
   if(!GD.token || Date.now() >= GD.exp - 60000) return;
   clearTimeout(GD.timer); GD.timer = setTimeout(function(){ gdSync(); }, 1500);
@@ -2188,7 +2199,8 @@ function init(){
   $("gd_off").addEventListener("click", gdLogout);
   renderGd(); renderChip(); setInterval(renderChip, 60000);
   if(store.get("chai_gd") === "1") gdLib().then(gdSilent).catch(function(){});
-  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") gdSilent(); });
+  document.addEventListener("visibilitychange", gdOnVisible);
+  setInterval(gdTick, GD_EVERY);
   Object.keys(map).forEach(function(k){ map[k](); });
   var saved = store.get("chai_label");
   setLabel(LABELS[saved] ? saved : "bio", false);
