@@ -181,7 +181,7 @@ footer p{margin:0 0 var(--s2)}
 
   <div class="cusec" id="cs-saisie" hidden>
     <div class="card">
-      <h3 style="margin-top:0">Saisir un traitement</h3>
+      <h3 style="margin-top:0" id="ca_title">Saisir un traitement</h3>
       <div class="grid">
         <div><label for="ca_par">Parcelle</label><select id="ca_par"></select></div>
         <div><label for="ca_date">Date</label><input type="date" id="ca_date"></div>
@@ -192,6 +192,9 @@ footer p{margin:0 0 var(--s2)}
         <div><label for="ca_dose">Dose par hectare<span class="hint">Celle que tu as épandue</span></label><input type="text" inputmode="decimal" id="ca_dose"></div>
         <div><label for="ca_unit">Unité</label><select id="ca_unit"><option value="kg/ha">kg/ha</option><option value="L/ha">L/ha</option><option value="g/ha">g/ha</option></select></div>
       </div>
+      <div class="grid" style="margin-top:var(--s4)" id="ca_ammbox">
+        <div><label for="ca_amm">N° d'autorisation (AMM)<span class="hint">7 chiffres, sur l'étiquette ou sur E-Phy. Repris tout seul pour un produit déjà saisi.</span></label><input type="text" inputmode="numeric" id="ca_amm" maxlength="7" autocomplete="off"></div>
+      </div>
       <div id="ca_cubox">
         <div class="grid" style="margin-top:var(--s4)">
           <div><label for="ca_tn">Cuivre métal du produit (g par kg ou par L)<span class="hint">Sur l'étiquette ou sur E-Phy. Une teneur de 20 % équivaut à 200 g/kg.</span></label><input type="text" inputmode="decimal" id="ca_tn"></div>
@@ -200,7 +203,7 @@ footer p{margin:0 0 var(--s2)}
         <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="ca_strict"> Produit à mention Spe1 (plafond strict de 4 kg/ha/an, sans lissage)</label></div>
       </div>
       <div style="margin-top:var(--s4)"><label for="ca_note" id="ca_notelab">Remarque<span class="hint">Facultatif : volume de bouillie, dilution, dynamisation, météo...</span></label><input type="text" id="ca_note" maxlength="200"></div>
-      <div class="actions"><button type="button" class="btn" id="ca_add">Enregistrer le traitement</button></div>
+      <div class="actions"><button type="button" class="btn" id="ca_add">Enregistrer le traitement</button><button type="button" class="btn ghost" id="ca_cancel" hidden>Annuler</button></div>
       <p id="ca_msg" class="note" aria-live="polite"></p>
     </div>
   </div>
@@ -208,12 +211,19 @@ footer p{margin:0 0 var(--s2)}
   <div class="cusec" id="cs-parcelles" hidden>
     <div id="cu_parlist"></div>
     <div class="card">
-      <h3 style="margin-top:0">Ajouter une parcelle</h3>
+      <h3 style="margin-top:0" id="cp_title">Ajouter une parcelle</h3>
       <div class="grid">
         <div><label for="cp_nom">Nom de la parcelle</label><input type="text" id="cp_nom" placeholder="Les Brosses"></div>
-        <div><label for="cp_ha">Surface (ha)<span class="hint">Facultatif, pour mémoire</span></label><input type="text" inputmode="decimal" id="cp_ha"></div>
+        <div><label for="cp_ha">Surface (ha)<span class="hint">Obligatoire : elle sert au calcul et au registre</span></label><input type="text" inputmode="decimal" id="cp_ha"></div>
       </div>
-      <div class="actions"><button type="button" class="btn" id="cp_add">Ajouter la parcelle</button></div>
+      <p class="note" style="margin:var(--s4) 0 var(--s2)">Localisation pour le registre phytosanitaire (facultatif pour l'instant) : numéros du relevé PAC ou de la déclaration.</p>
+      <div class="grid">
+        <div><label for="cp_ilot">N° d'îlot<span class="hint">4 caractères</span></label><input type="text" id="cp_ilot" maxlength="4" autocomplete="off"></div>
+        <div><label for="cp_parc">N° de parcelle<span class="hint">3 caractères</span></label><input type="text" id="cp_parc" maxlength="3" autocomplete="off"></div>
+        <div><label for="cp_insee">Code commune Insee<span class="hint">5 chiffres</span></label><input type="text" inputmode="numeric" id="cp_insee" maxlength="5" autocomplete="off"></div>
+      </div>
+      <div class="actions"><button type="button" class="btn" id="cp_add">Ajouter la parcelle</button><button type="button" class="btn ghost" id="cp_cancel" hidden>Annuler</button></div>
+      <p id="cp_msg" class="note" aria-live="polite"></p>
     </div>
   </div>
 
@@ -225,6 +235,18 @@ footer p{margin:0 0 var(--s2)}
       <p class="note" id="gd_last"></p>
       <p class="note" id="gd_msg" aria-live="polite"></p>
     </div>
+
+    <details class="card fold" id="rg_card">
+      <summary>Registre phytosanitaire (préparation)</summary>
+      <p class="note">Prépare un fichier avec les colonnes du registre d'utilisation des produits phytopharmaceutiques (arrêté du 24 décembre 2025, annexe II), obligatoire au format numérique à partir du 1er janvier 2027. C'est une aide à la saisie, pas un registre officiel : contrôle le fichier avant de l'utiliser. Les colonnes SIRET restent vides, à compléter dans le fichier. Les colonnes seront recalées sur le modèle officiel quand le ministère le publiera.</p>
+      <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="rg_other"> Inclure aussi biodynamie et autres traitements (cuivre et soufre par défaut)</label></div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="rg_check">Vérifier les données</button>
+        <button type="button" class="btn" id="rg_xlsx">Exporter en Excel</button>
+        <button type="button" class="btn ghost" id="rg_csv">Exporter en CSV</button>
+      </div>
+      <div id="rg_out" aria-live="polite"></div>
+    </details>
 
     <details class="card fold">
       <summary>Saisir le total d'une année passée</summary>
@@ -706,6 +728,8 @@ var TYPES = ["cuivre","soufre","biodynamie","autre"], UNITES = ["kg/ha","L/ha","
 var TYPE_LAB = {cuivre:"Cuivre", soufre:"Soufre", biodynamie:"Biodynamie", autre:"Autre"};
 
 /* Sauvegarde : validation d'un import */
+function cleanTxt(v, n){ return String(v == null ? "" : v).replace(/[\r\n\t]/g, " ").trim().slice(0, n); }
+function cleanDigits(v, n){ return String(v == null ? "" : v).replace(/\D/g, "").slice(0, n); }
 function cleanImport(obj){
   if(!obj || obj.app !== "outils-de-chai" || !Array.isArray(obj.parcelles)) return null;
   var out = [];
@@ -721,9 +745,9 @@ function cleanImport(obj){
       var un = String(e.unite||""); if(UNITES.indexOf(un) < 0) un = "";
       var dz = (e.dose===null||e.dose===undefined||e.dose==="") ? null : Number(e.dose);
       ap.push({id:String(e.id||("a"+i+"_"+j)), date:String(e.date), produit:String(e.produit||"").slice(0,120), gha:Number(e.gha), strict:!!e.strict, annuel:!!e.annuel,
-               type:ty, dose:(dz!==null && dz>=0 ? dz : null), unite:un, note:String(e.note||"").slice(0,200), maj:String(e.maj||"").slice(0,30)});
+               type:ty, dose:(dz!==null && dz>=0 ? dz : null), unite:un, amm:cleanDigits(e.amm,7), note:String(e.note||"").slice(0,200), maj:String(e.maj||"").slice(0,30)});
     }
-    out.push({id:String(p.id||("p"+i)), nom:p.nom.slice(0,80), ha:(p.ha===null||p.ha===undefined||p.ha==="")?null:Number(p.ha), applis:ap, maj:String(p.maj||"").slice(0,30)});
+    out.push({id:String(p.id||("p"+i)), nom:p.nom.slice(0,80), ha:(p.ha===null||p.ha===undefined||p.ha==="")?null:Number(p.ha), ilot:cleanTxt(p.ilot,4), parc:cleanTxt(p.parc,3), insee:cleanDigits(p.insee,5), applis:ap, maj:String(p.maj||"").slice(0,30)});
   }
   return out;
 }
@@ -743,8 +767,8 @@ function mergeData(L, R){
   var pm = {}, order = [];
   function add(p){
     var cur = pm[p.id];
-    if(!cur){ cur = pm[p.id] = {id:p.id, nom:p.nom, ha:p.ha, maj:p.maj||"", applis:{}, ord:[]}; order.push(p.id); }
-    else if(newerThan(p.maj, cur.maj)){ cur.nom = p.nom; cur.ha = p.ha; cur.maj = p.maj; }
+    if(!cur){ cur = pm[p.id] = {id:p.id, nom:p.nom, ha:p.ha, ilot:p.ilot||"", parc:p.parc||"", insee:p.insee||"", maj:p.maj||"", applis:{}, ord:[]}; order.push(p.id); }
+    else if(newerThan(p.maj, cur.maj)){ cur.nom = p.nom; cur.ha = p.ha; cur.ilot = p.ilot||""; cur.parc = p.parc||""; cur.insee = p.insee||""; cur.maj = p.maj; }
     (p.applis||[]).forEach(function(e){
       var c = cur.applis[e.id];
       if(!c){ cur.applis[e.id] = e; cur.ord.push(e.id); }
@@ -758,7 +782,7 @@ function mergeData(L, R){
     if((id in tomb) && !newerThan(p.maj, tomb[id])) return;
     var ap = [];
     p.ord.forEach(function(aid){ var e = p.applis[aid]; if((aid in tomb) && !newerThan(e.maj, tomb[aid])) return; ap.push(e); });
-    out.push({id:p.id, nom:p.nom, ha:p.ha, maj:p.maj, applis:ap});
+    out.push({id:p.id, nom:p.nom, ha:p.ha, ilot:p.ilot, parc:p.parc, insee:p.insee, maj:p.maj, applis:ap});
   });
   var tl = []; Object.keys(tomb).forEach(function(id){ tl.push({id:id, maj:tomb[id]}); });
   return {parcelles:out, tomb:cleanTomb(tl)};
@@ -778,12 +802,12 @@ function buildCsv(parcelles){
       rows.push({d:e.date, p:p.nom, cols:[
         csvText(p.nom), csvNum(p.ha),
         csvText(e.annuel ? String(e.date).slice(0,4)+" (total de l'année)" : String(e.date).split("-").reverse().join("/")),
-        csvText(TYPE_LAB[ty] || "Autre"), csvText(e.produit||""), csvNum(e.dose), csvText(e.unite||""),
+        csvText(TYPE_LAB[ty] || "Autre"), csvText(e.produit||""), csvText(e.amm||""), csvNum(e.dose), csvText(e.unite||""),
         ty === "cuivre" ? csvNum(e.gha) : "", e.strict ? "Oui" : "", csvText(e.note||"")]});
     });
   });
   rows.sort(function(a,b){ return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.p < b.p ? -1 : 1)); });
-  var head = ["Parcelle","Surface (ha)","Date","Type","Produit","Dose","Unité","Cuivre métal (g/ha)","Produit Spe1","Remarque"].join(";");
+  var head = ["Parcelle","Surface (ha)","Date","Type","Produit","N° AMM","Dose","Unité","Cuivre métal (g/ha)","Produit Spe1","Remarque"].join(";");
   return "\ufeff" + [head].concat(rows.map(function(r){ return r.cols.join(";"); })).join("\r\n") + "\r\n";
 }
 /* ===== Cuverie (brouillon) : contenants, cuvées et événements ===== */
@@ -947,6 +971,97 @@ function buildCaveCsv(cave){
   });
   return "﻿" + ["Date","Opération","Contenant","Cuvée","Appellation","Millésime","Détail","Remarque"].join(";") + "\r\n" + rows.join("\r\n") + (rows.length ? "\r\n" : "");
 }
+/* Registre phytosanitaire : lignes préparées d'après l'annexe II de l'arrêté du 24 décembre 2025 (traitement de surfaces) */
+var REG_HEAD = ["SIRET détenteur","SIRET bénéficiaire","Produit","Numéro d'autorisation","Date d'utilisation","Horaire de début","Horaire de fin","Délai de rentrée anticipée",
+  "Dose utilisée","Unité de la dose","Cible","Mode d'application","Numéro d'îlot","Numéro de parcelle","Code commune Insee","Surface traitée","Unité de surface",
+  "Dénomination de la culture","Stade phénologique (BBCH)","Conduite biologique","Parcelle (nom)","Type de traitement"];
+function buildRegistre(parcelles, withOther){
+  var rows = [], probs = [], noLoc = {}, complete = 0;
+  (parcelles||[]).forEach(function(p){
+    (p.applis||[]).forEach(function(e){
+      var ty = e.type || "cuivre";
+      if(e.annuel) return;
+      if(!withOther && ty !== "cuivre" && ty !== "soufre") return;
+      var miss = [];
+      if(!/^\d{7}$/.test(String(e.amm||""))) miss.push("n° d'AMM");
+      if(!(Number(e.dose) > 0) || !e.unite) miss.push("dose");
+      if(!(Number(p.ha) > 0)) miss.push("surface de la parcelle");
+      if(!String(e.produit||"").trim()) miss.push("nom du produit");
+      if(!(p.ilot && p.parc && /^\d{5}$/.test(String(p.insee||"")))) noLoc[p.id] = p.nom;
+      if(miss.length) probs.push({parcelle:p.nom, date:e.date, produit:e.produit||"", manque:miss}); else complete++;
+      var dd = String(e.date).split("-").reverse().join("/");
+      rows.push({d:e.date, p:p.nom, cells:["","",e.produit||"",e.amm||"",dd,"","","",
+        Number(e.dose) > 0 ? Number(e.dose) : "", e.unite||"","","",p.ilot||"",p.parc||"",p.insee||"",
+        Number(p.ha) > 0 ? Number(p.ha) : "", Number(p.ha) > 0 ? "ha" : "","Vigne","","oui",p.nom,TYPE_LAB[ty]||"Autre"]});
+    });
+  });
+  rows.sort(function(a,b){ return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.p < b.p ? -1 : (a.p > b.p ? 1 : 0))); });
+  return {head:REG_HEAD, rows:rows.map(function(r){ return r.cells; }), probs:probs, complete:complete, total:rows.length, noLoc:Object.keys(noLoc).map(function(k){ return noLoc[k]; })};
+}
+function registreCsv(reg){
+  var lines = [reg.head.map(csvText).join(";")];
+  reg.rows.forEach(function(r){ lines.push(r.map(function(v){ return typeof v === "number" ? csvNum(v) : csvText(v); }).join(";")); });
+  return "﻿" + lines.join("\r\n") + "\r\n";
+}
+/* Écriture d'un classeur .xlsx minimal (archive ZIP sans compression, chaînes en ligne) */
+var CRC_T = null;
+function crc32(b){
+  if(!CRC_T){ CRC_T = []; for(var n=0;n<256;n++){ var c0 = n; for(var k=0;k<8;k++) c0 = (c0 & 1) ? (0xEDB88320 ^ (c0 >>> 1)) : (c0 >>> 1); CRC_T[n] = c0 >>> 0; } }
+  var c = 0xFFFFFFFF; for(var i=0;i<b.length;i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function u8(str){ var e = unescape(encodeURIComponent(str)), o = new Uint8Array(e.length); for(var i=0;i<e.length;i++) o[i] = e.charCodeAt(i); return o; }
+function zipStore(files){
+  var parts = [], cd = [], off = 0, cs = 0, total = 0;
+  files.forEach(function(f){
+    var nm = u8(f.name), d = f.data, crc = crc32(d);
+    var h = new Uint8Array(30 + nm.length), v = new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true); v.setUint16(4,20,true); v.setUint16(6,0x0800,true); v.setUint16(8,0,true); v.setUint16(10,0,true); v.setUint16(12,0x21,true);
+    v.setUint32(14,crc,true); v.setUint32(18,d.length,true); v.setUint32(22,d.length,true); v.setUint16(26,nm.length,true); v.setUint16(28,0,true); h.set(nm,30);
+    var c = new Uint8Array(46 + nm.length), w = new DataView(c.buffer);
+    w.setUint32(0,0x02014b50,true); w.setUint16(4,20,true); w.setUint16(6,20,true); w.setUint16(8,0x0800,true); w.setUint16(10,0,true); w.setUint16(12,0,true); w.setUint16(14,0x21,true);
+    w.setUint32(16,crc,true); w.setUint32(20,d.length,true); w.setUint32(24,d.length,true); w.setUint16(28,nm.length,true); w.setUint32(42,off,true); c.set(nm,46);
+    parts.push(h, d); cd.push(c); off += h.length + d.length; cs += c.length;
+  });
+  var e = new Uint8Array(22), ev = new DataView(e.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true); ev.setUint32(12,cs,true); ev.setUint32(16,off,true);
+  parts = parts.concat(cd, [e]);
+  parts.forEach(function(p){ total += p.length; });
+  var out = new Uint8Array(total), pos = 0; parts.forEach(function(p){ out.set(p, pos); pos += p.length; });
+  return out;
+}
+function xmlEsc(t){ return String(t).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function colName(i){ var s2 = ""; i++; while(i > 0){ var m = (i - 1) % 26; s2 = String.fromCharCode(65 + m) + s2; i = Math.floor((i - 1) / 26); } return s2; }
+function xlsxBuild(sheet, head, rows){
+  var all = [head].concat(rows), sx = "";
+  all.forEach(function(r, ri){
+    sx += '<row r="'+(ri+1)+'">';
+    r.forEach(function(v, ci){
+      var ref = colName(ci) + (ri+1);
+      if(v === "" || v == null) return;
+      if(typeof v === "number") sx += '<c r="'+ref+'"><v>'+String(v)+'</v></c>';
+      else sx += '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(v)+'</t></is></c>';
+    });
+    sx += '</row>';
+  });
+  var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  return zipStore([
+    {name:"[Content_Types].xml", data:u8(X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')},
+    {name:"_rels/.rels", data:u8(X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')},
+    {name:"xl/workbook.xml", data:u8(X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xmlEsc(sheet)+'" sheetId="1" r:id="rId1"/></sheets></workbook>')},
+    {name:"xl/_rels/workbook.xml.rels", data:u8(X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')},
+    {name:"xl/worksheets/sheet1.xml", data:u8(X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sx+'</sheetData></worksheet>')}
+  ]);
+}
+/* Mémoire produit -> n° d'AMM (dernière ligne saisie avec ce produit) */
+function ammFromProduct(parcelles, produit){
+  var key = String(produit||"").trim().toLowerCase(), best = "", bd = "";
+  if(!key) return "";
+  (parcelles||[]).forEach(function(p){ (p.applis||[]).forEach(function(e){
+    if(e.amm && String(e.produit||"").trim().toLowerCase() === key && String(e.date) >= bd){ best = e.amm; bd = String(e.date); }
+  }); });
+  return best;
+}
 /* ===== END CALC ===== */
 
 var SOURCES = [
@@ -960,6 +1075,9 @@ var SOURCES = [
   {t:"IFV (Vignevin), pratiques œnologiques : acidification, réglementation (plafond 4 g/L, produits autorisés en bio)", u:"https://www.vignevin.com/pratiques-oeno/index.php?etape=3&operation=7&onglet=R%C3%A9glement"},
   {t:"Chantal Bonder, Analyses et décisions en œnologie : guide pratique du laboratoire et de la cave (Lavoisier, Tec &amp; Doc), annexes 10-1 (correction du réfractomètre) et 10-3 (correction du mustimètre)", u:""},
   {t:"OIV, table de conversion des moûts (densité, sucres, alcool probable)", u:"https://www.oiv.int/node/1967"},
+  {t:"Arrêté du 24 décembre 2025 relatif à la tenue des registres d'utilisation des produits phytopharmaceutiques (annexes I et II), consulté le 7 décembre 2026", u:"https://aida.ineris.fr/reglementation/arrete-241225-relatif-a-tenue-registres-dutilisation-produits-phytopharmaceutiques"},
+  {t:"Ministère de l'Agriculture, registre d'utilisation des produits phytopharmaceutiques au format électronique (page du 25 septembre 2026)", u:"https://agriculture.gouv.fr/le-registre-dutilisation-des-produits-phytopharmaceutiques-au-format-electronique"},
+  {t:"Guide du viticulteur en Bourgogne, le registre phytosanitaire (page sans date de mise à jour, consultée le 7 décembre 2026)", u:"https://www.guide-viticulteur.com/ma-production/utilisation-de-produits-phytosanitaires-vos-obligations-nos-conseils/le-registre"},
   {t:"INAO, liste des intrants œnologiques bio 2026", u:"https://www.inao.gouv.fr/sites/default/files/2026-07/Liste%20des%20intrats%20Oeno%20UAB_2026.pdf"}
 ];
 
@@ -1268,9 +1386,11 @@ function renderCuivre(){
   /* liste des parcelles */
   var pl = "";
   if(DATA.parcelles.length){
-    pl = '<div class="card"><h3 style="margin-top:0">Mes parcelles</h3><div class="tablewrap"><table><tr><th>Parcelle</th><th class="num">Surface</th><th class="num">Lignes</th><th></th></tr>';
+    pl = '<div class="card"><h3 style="margin-top:0">Mes parcelles</h3><div class="tablewrap"><table><tr><th>Parcelle</th><th class="num">Lignes</th></tr>';
     DATA.parcelles.forEach(function(p){
-      pl += '<tr><td>'+esc(p.nom)+'</td><td class="num">'+(p.ha ? fmt(p.ha,2)+' ha' : '')+'</td><td class="num">'+(p.applis||[]).length+'</td><td><button type="button" class="btn ghost small'+(pendingDeletePar===p.id?' danger':'')+'" data-act="delp" data-p="'+esc(p.id)+'">'+(pendingDeletePar===p.id ? 'Confirmer la suppression' : 'Supprimer')+'</button></td></tr>';
+      var loc = (p.ilot && p.parc && p.insee) ? esc(p.ilot)+' / '+esc(p.parc)+' / '+esc(p.insee) : 'non renseignée';
+      pl += '<tr><td><strong>'+esc(p.nom)+'</strong><br><span class="sub">'+(p.ha > 0 ? fmt(p.ha,2)+' ha' : '<strong style="color:var(--warn)">Surface à renseigner</strong>')+' &middot; localisation : '+loc+'</span>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn ghost small" data-act="editp" data-p="'+esc(p.id)+'">Modifier</button><button type="button" class="btn ghost small'+(pendingDeletePar===p.id?' danger':'')+'" data-act="delp" data-p="'+esc(p.id)+'">'+(pendingDeletePar===p.id ? 'Confirmer la suppression' : 'Supprimer')+'</button></div></td><td class="num">'+(p.applis||[]).length+'</td></tr>';
     });
     pl += '</table></div></div>';
   }
@@ -1290,8 +1410,8 @@ function renderCuivre(){
     if(list.length){
       h += '<div class="tablewrap" style="margin-top:8px"><table><tr><th>Date</th><th>Type</th><th>Produit</th><th class="num">Dose</th><th class="num">g Cu/ha</th><th>Strict</th><th></th></tr>';
       list.forEach(function(e){
-        h += '<tr><td>'+esc(e.annuel ? e.date.slice(0,4)+" (total)" : e.date.split("-").reverse().join("/"))+'</td><td>'+esc(TYPE_LAB[e.type||"cuivre"])+'</td><td>'+esc(e.produit||"")+(e.note ? '<br><span class="sub">'+esc(e.note)+'</span>' : '')+'</td><td class="num">'+(e.dose ? fmt(e.dose,1)+' '+esc(e.unite) : '')+'</td><td class="num">'+((e.type||"cuivre")==="cuivre" ? fmt(e.gha,0) : '')+'</td><td>'+(e.strict?"Spe1":"")+'</td>'+
-          '<td><button type="button" class="btn ghost small" data-act="dela" data-p="'+esc(p.id)+'" data-a="'+esc(e.id)+'" aria-label="Supprimer cette ligne">Supprimer</button></td></tr>';
+        h += '<tr><td>'+esc(e.annuel ? e.date.slice(0,4)+" (total)" : e.date.split("-").reverse().join("/"))+'</td><td>'+esc(TYPE_LAB[e.type||"cuivre"])+'</td><td>'+esc(e.produit||"")+(e.amm ? '<br><span class="sub">AMM '+esc(e.amm)+'</span>' : '')+(e.note ? '<br><span class="sub">'+esc(e.note)+'</span>' : '')+'</td><td class="num">'+(e.dose ? fmt(e.dose,1)+' '+esc(e.unite) : '')+'</td><td class="num">'+((e.type||"cuivre")==="cuivre" ? fmt(e.gha,0) : '')+'</td><td>'+(e.strict?"Spe1":"")+'</td>'+
+          '<td><div style="display:flex;gap:6px;flex-wrap:wrap">'+(e.annuel ? '' : '<button type="button" class="btn ghost small" data-act="edita" data-p="'+esc(p.id)+'" data-a="'+esc(e.id)+'" aria-label="Modifier cette ligne">Modifier</button>')+'<button type="button" class="btn ghost small" data-act="dela" data-p="'+esc(p.id)+'" data-a="'+esc(e.id)+'" aria-label="Supprimer cette ligne">Supprimer</button></div></td></tr>';
       });
       h += '</table></div>';
     } else h += '<p class="note" style="margin:8px 0 0">Aucun traitement saisi pour la campagne '+year+'.'+(all.length ? ' Change de campagne en haut pour voir les autres années.' : '')+'</p>';
@@ -1310,31 +1430,66 @@ function passages(p, year){
 function findPar(id){ for(var i=0;i<DATA.parcelles.length;i++){ if(DATA.parcelles[i].id===id) return DATA.parcelles[i]; } return null; }
 function todayISO(){ var d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 
+var CP_EDIT = null, CA_EDIT = null;
+function resetParForm(){
+  ["cp_nom","cp_ha","cp_ilot","cp_parc","cp_insee"].forEach(function(i){ $(i).value = ""; });
+  CP_EDIT = null; $("cp_title").textContent = "Ajouter une parcelle"; $("cp_add").textContent = "Ajouter la parcelle"; $("cp_cancel").hidden = true;
+}
 function addParcelle(){
-  var nom = $("cp_nom").value.trim();
-  if(!nom){ $("cp_nom").focus(); return; }
-  var ha = num("cp_ha");
-  DATA.parcelles.push({id:"p"+uid(), nom:nom.slice(0,80), ha:(ha>0?ha:null), applis:[], maj:new Date().toISOString()});
-  $("cp_nom").value = ""; $("cp_ha").value = "";
-  saveData(); renderCuivre();
+  var nom = $("cp_nom").value.trim(), m = $("cp_msg"), ha = num("cp_ha"), ins = $("cp_insee").value.trim();
+  m.textContent = "";
+  if(!nom){ $("cp_nom").focus(); m.textContent = "Entre le nom de la parcelle."; return; }
+  if(!(ha > 0)){ $("cp_ha").focus(); m.textContent = "Entre la surface en hectares (par exemple 0,85)."; return; }
+  if(ins && !/^\d{5}$/.test(ins)){ $("cp_insee").focus(); m.textContent = "Le code commune Insee compte 5 chiffres."; return; }
+  var now = new Date().toISOString(), ilot = cleanTxt($("cp_ilot").value, 4), parc = cleanTxt($("cp_parc").value, 3), p = CP_EDIT ? findPar(CP_EDIT) : null;
+  if(p){ p.nom = nom.slice(0,80); p.ha = ha; p.ilot = ilot; p.parc = parc; p.insee = ins; p.maj = now; m.textContent = "Parcelle modifiée."; }
+  else { DATA.parcelles.push({id:"p"+uid(), nom:nom.slice(0,80), ha:ha, ilot:ilot, parc:parc, insee:ins, applis:[], maj:now}); m.textContent = "Parcelle ajoutée."; }
+  resetParForm(); saveData(); renderCuivre();
+}
+function editParcelle(p){
+  CP_EDIT = p.id;
+  $("cp_nom").value = p.nom; $("cp_ha").value = p.ha > 0 ? String(p.ha).replace(".", ",") : ""; $("cp_ilot").value = p.ilot || ""; $("cp_parc").value = p.parc || ""; $("cp_insee").value = p.insee || "";
+  $("cp_title").textContent = "Modifier la parcelle"; $("cp_add").textContent = "Enregistrer la parcelle"; $("cp_cancel").hidden = false; $("cp_msg").textContent = "";
+  if($("cp_title").scrollIntoView) $("cp_title").scrollIntoView({block:"start"});
+}
+function resetApplForm(){
+  ["ca_gha","ca_dose","ca_note","ca_prod","ca_amm","ca_tn"].forEach(function(i){ $(i).value = ""; });
+  $("ca_strict").checked = false; $("ca_par").disabled = false;
+  CA_EDIT = null; $("ca_title").textContent = "Saisir un traitement"; $("ca_add").textContent = "Enregistrer le traitement"; $("ca_cancel").hidden = true;
 }
 function addApplication(){
   var p = findPar($("ca_par").value), date = $("ca_date").value, m = $("ca_msg"), type = $("ca_type").value;
-  var dose = num("ca_dose"), g = num("ca_gha");
+  var dose = num("ca_dose"), g = num("ca_gha"), amm = $("ca_amm").value.trim();
   if(!p){ m.textContent = "Choisis d'abord une parcelle."; return; }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ m.textContent = "Entre une date."; return; }
   if(type === "cuivre" && !(g > 0)){ m.textContent = "Entre le cuivre métal en g/ha, ou calcule-le depuis la dose."; return; }
   if(type !== "cuivre" && !$("ca_prod").value.trim()){ m.textContent = "Entre le nom du produit ou de la préparation."; $("ca_prod").focus(); return; }
-  p.applis.push({id:"a"+uid(), date:date, produit:$("ca_prod").value.trim().slice(0,120), gha:(type==="cuivre" ? g : 0), strict:(type==="cuivre" && $("ca_strict").checked), annuel:false,
-    type:type, dose:(dose>0 ? dose : null), unite:(dose>0 ? $("ca_unit").value : ""), note:$("ca_note").value.trim().slice(0,200), maj:new Date().toISOString()});
-  p.maj = new Date().toISOString();
-  $("ca_gha").value = ""; $("ca_dose").value = ""; $("ca_note").value = ""; $("ca_prod").value = "";
-  m.textContent = "Traitement enregistré.";
+  if(type === "biodynamie") amm = "";
+  if(amm && !/^\d{7}$/.test(amm)){ m.textContent = "Le n° d'AMM compte 7 chiffres."; $("ca_amm").focus(); return; }
+  var now = new Date().toISOString(), ed = null;
+  if(CA_EDIT){ for(var i=0;i<p.applis.length;i++){ if(p.applis[i].id === CA_EDIT.a) ed = p.applis[i]; } }
+  var line = {id:(ed ? ed.id : "a"+uid()), date:date, produit:$("ca_prod").value.trim().slice(0,120), gha:(type==="cuivre" ? g : 0), strict:(type==="cuivre" && $("ca_strict").checked), annuel:false,
+    type:type, dose:(dose>0 ? dose : null), unite:(dose>0 ? $("ca_unit").value : ""), amm:amm, note:$("ca_note").value.trim().slice(0,200), maj:now};
+  if(ed){ p.applis[p.applis.indexOf(ed)] = line; } else p.applis.push(line);
+  p.maj = now;
+  resetApplForm();
+  m.textContent = ed ? "Traitement modifié." : "Traitement enregistré.";
   saveData(); renderCuivre();
+}
+function editApplication(p, e){
+  CA_EDIT = {p:p.id, a:e.id};
+  setCuTab("saisie");
+  $("ca_par").value = p.id; $("ca_par").disabled = true; $("ca_date").value = e.date; $("ca_type").value = e.type || "cuivre"; onTypeChange();
+  $("ca_prod").value = e.produit || ""; $("ca_dose").value = e.dose ? String(e.dose).replace(".", ",") : ""; if(e.unite) $("ca_unit").value = e.unite;
+  $("ca_amm").value = e.amm || ""; $("ca_tn").value = ""; $("ca_gha").value = (e.type || "cuivre") === "cuivre" ? String(Math.round(e.gha*10)/10).replace(".", ",") : "";
+  $("ca_strict").checked = !!e.strict; $("ca_note").value = e.note || "";
+  $("ca_title").textContent = "Modifier un traitement"; $("ca_add").textContent = "Enregistrer les modifications"; $("ca_cancel").hidden = false; $("ca_msg").textContent = "";
+  if($("ca_title").scrollIntoView) $("ca_title").scrollIntoView({block:"start"});
 }
 function onTypeChange(){
   var cu = ($("ca_type").value === "cuivre");
   $("ca_cubox").hidden = !cu;
+  $("ca_ammbox").hidden = ($("ca_type").value === "biodynamie");
   var bio = ($("ca_type").value === "biodynamie");
   $("ca_prodlab").innerHTML = bio ? 'Préparation ou tisane<span class="hint">500, 501, ortie, prêle...</span>' : 'Spécialité<span class="hint">Nom du produit, pour mémoire</span>';
   $("ca_notelab").innerHTML = 'Remarque<span class="hint">'+(bio ? 'Facultatif : dilution, durée de dynamisation, volume d\'eau...' : 'Facultatif : volume de bouillie, météo...')+'</span>';
@@ -1353,6 +1508,8 @@ function onCuivreClick(ev){
   var b = ev.target.closest("button[data-act]");
   if(!b) return;
   var act = b.dataset.act, p = findPar(b.dataset.p);
+  if(act === "editp" && p){ editParcelle(p); return; }
+  if(act === "edita" && p){ var le = null; p.applis.forEach(function(x){ if(x.id === b.dataset.a) le = x; }); if(le) editApplication(p, le); return; }
   if(act === "dela" && p){ p.applis = p.applis.filter(function(e){ return e.id !== b.dataset.a; }); DATA.tomb.push({id:b.dataset.a, maj:new Date().toISOString()}); saveData(); renderCuivre(); }
   if(act === "delp" && p){
     if(pendingDeletePar === p.id){ DATA.parcelles = DATA.parcelles.filter(function(x){ return x.id !== p.id; }); DATA.tomb.push({id:p.id, maj:new Date().toISOString()}); pendingDeletePar = null; saveData(); }
@@ -1376,6 +1533,32 @@ function doExport(){
     document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
   } catch(e){}
   renderCuivre();
+}
+function dlFile(name, data, type){
+  var blob = new Blob([data], {type:type}), url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+function regRun(){
+  var reg = buildRegistre(DATA.parcelles, $("rg_other").checked), o = $("rg_out");
+  if(!reg.total){ o.innerHTML = '<p class="note" style="margin-top:var(--s3)">Aucune ligne à exporter : saisis des traitements de cuivre ou de soufre (onglet Saisir).</p>'; return reg; }
+  var h = '<p style="margin:var(--s3) 0 var(--s2)"><strong>'+reg.total+' ligne'+(reg.total > 1 ? 's' : '')+'</strong> dans le registre : '+reg.complete+' complète'+(reg.complete > 1 ? 's' : '')+', '+reg.probs.length+' avec un manque.</p>';
+  if(reg.probs.length){
+    h += '<ul class="tight">';
+    reg.probs.slice(0, 12).forEach(function(q){ h += '<li>'+esc(q.parcelle)+', '+esc(String(q.date).split("-").reverse().join("/"))+(q.produit ? ', '+esc(q.produit) : '')+' : manque '+esc(q.manque.join(", "))+'</li>'; });
+    if(reg.probs.length > 12) h += '<li>et '+(reg.probs.length - 12)+' autre'+(reg.probs.length - 12 > 1 ? 's' : '')+'</li>';
+    h += '</ul><p class="note">Corrige une ligne avec son bouton Modifier (onglet Résumé), une parcelle avec Modifier dans l\'onglet Parcelles.</p>';
+  }
+  if(reg.noLoc.length) h += '<p class="note">Localisation absente pour : '+esc(reg.noLoc.join(", "))+'. Elle est obligatoire dans le registre, facultative ici pour l\'instant : complète-la dans l\'onglet Parcelles.</p>';
+  o.innerHTML = h;
+  return reg;
+}
+function doRegistre(kind){
+  var reg = regRun(); if(!reg.total) return;
+  try {
+    if(kind === "xlsx") dlFile("registre-phyto-"+todayISO()+".xlsx", xlsxBuild("Registre", reg.head, reg.rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    else dlFile("registre-phyto-"+todayISO()+".csv", registreCsv(reg), "text/csv;charset=utf-8");
+    $("rg_out").insertAdjacentHTML("beforeend", '<p class="note">Fichier généré. Complète les colonnes SIRET et contrôle les valeurs avant tout usage officiel.</p>');
+  } catch(e){ $("rg_out").insertAdjacentHTML("beforeend", '<p class="note">Export impossible sur cet appareil.</p>'); }
 }
 function doCsv(){
   var m = $("bk_msg");
@@ -1868,6 +2051,12 @@ function init(){
   $("bk_export").addEventListener("click", doExport);
   $("bk_copy").addEventListener("click", doCopy);
   $("bk_csv").addEventListener("click", doCsv);
+  $("rg_check").addEventListener("click", regRun);
+  $("rg_xlsx").addEventListener("click", function(){ doRegistre("xlsx"); });
+  $("rg_csv").addEventListener("click", function(){ doRegistre("csv"); });
+  $("cp_cancel").addEventListener("click", function(){ resetParForm(); $("cp_msg").textContent = ""; });
+  $("ca_cancel").addEventListener("click", function(){ resetApplForm(); $("ca_msg").textContent = ""; });
+  $("ca_prod").addEventListener("change", function(){ if(!$("ca_amm").value.trim()){ var a = ammFromProduct(DATA.parcelles, $("ca_prod").value); if(a) $("ca_amm").value = a; } });
   $("bk_import").addEventListener("click", function(){ prepImport($("bk_text").value); });
   $("bk_file").addEventListener("change", onFile);
   $("bk_confirm").addEventListener("click", confirmImport);
