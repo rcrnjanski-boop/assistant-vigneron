@@ -231,12 +231,15 @@ footer p{margin:0 0 var(--s2)}
         <div><label for="cp_nom">Nom de la parcelle</label><input type="text" id="cp_nom" placeholder="Les Brosses"></div>
         <div><label for="cp_ha">Surface (ha)<span class="hint">Obligatoire : elle sert au calcul et au registre</span></label><input type="text" inputmode="decimal" id="cp_ha"></div>
       </div>
-      <p class="note" style="margin:var(--s4) 0 var(--s2)">Localisation pour le registre phytosanitaire (facultatif pour l'instant) : numéros du relevé PAC ou de la déclaration.</p>
+      <details id="cp_loc" style="margin-top:var(--s4)">
+        <summary class="note" style="cursor:pointer">Localisation pour le registre (facultatif)</summary>
+        <p class="note">Numéros du relevé PAC ou de la déclaration, utilisés dans l'export du registre phytosanitaire.</p>
       <div class="grid">
         <div><label for="cp_ilot">N° d'îlot<span class="hint">4 caractères</span></label><input type="text" id="cp_ilot" maxlength="4" autocomplete="off"></div>
         <div><label for="cp_parc">N° de parcelle<span class="hint">3 caractères</span></label><input type="text" id="cp_parc" maxlength="3" autocomplete="off"></div>
         <div><label for="cp_insee">Code commune Insee<span class="hint">5 chiffres</span></label><input type="text" inputmode="numeric" id="cp_insee" maxlength="5" autocomplete="off"></div>
       </div>
+      </details>
       <div class="actions"><button type="button" class="btn" id="cp_add">Ajouter la parcelle</button><button type="button" class="btn ghost" id="cp_cancel" hidden>Annuler</button></div>
       <p id="cp_msg" class="note" aria-live="polite"></p>
     </div>
@@ -1510,6 +1513,7 @@ function todayISO(){ var d = new Date(); return d.getFullYear()+"-"+String(d.get
 var CP_EDIT = null, CA_EDIT = null;
 function resetParForm(){
   ["cp_nom","cp_ha","cp_ilot","cp_parc","cp_insee"].forEach(function(i){ $(i).value = ""; });
+  $("cp_loc").open = false;
   CP_EDIT = null; $("cp_title").textContent = "Ajouter une parcelle"; $("cp_add").textContent = "Ajouter la parcelle"; $("cp_cancel").hidden = true;
 }
 function addParcelle(){
@@ -1517,7 +1521,7 @@ function addParcelle(){
   m.textContent = "";
   if(!nom){ $("cp_nom").focus(); m.textContent = "Entre le nom de la parcelle."; return; }
   if(!(ha > 0)){ $("cp_ha").focus(); m.textContent = "Entre la surface en hectares (par exemple 0,85)."; return; }
-  if(ins && !/^\d{5}$/.test(ins)){ $("cp_insee").focus(); m.textContent = "Le code commune Insee compte 5 chiffres."; return; }
+  if(ins && !/^\d{5}$/.test(ins)){ $("cp_loc").open = true; $("cp_insee").focus(); m.textContent = "Le code commune Insee compte 5 chiffres."; return; }
   var now = new Date().toISOString(), ilot = cleanTxt($("cp_ilot").value, 4), parc = cleanTxt($("cp_parc").value, 3), p = CP_EDIT ? findPar(CP_EDIT) : null;
   if(p){ p.nom = nom.slice(0,80); p.ha = ha; p.ilot = ilot; p.parc = parc; p.insee = ins; p.maj = now; m.textContent = "Parcelle modifiée."; }
   else { DATA.parcelles.push({id:"p"+uid(), nom:nom.slice(0,80), ha:ha, ilot:ilot, parc:parc, insee:ins, applis:[], maj:now}); m.textContent = "Parcelle ajoutée."; }
@@ -1526,6 +1530,7 @@ function addParcelle(){
 function editParcelle(p){
   CP_EDIT = p.id;
   $("cp_nom").value = p.nom; $("cp_ha").value = p.ha > 0 ? String(p.ha).replace(".", ",") : ""; $("cp_ilot").value = p.ilot || ""; $("cp_parc").value = p.parc || ""; $("cp_insee").value = p.insee || "";
+  $("cp_loc").open = !!(p.ilot || p.parc || p.insee);
   $("cp_title").textContent = "Modifier la parcelle"; $("cp_add").textContent = "Enregistrer la parcelle"; $("cp_cancel").hidden = false; $("cp_msg").textContent = "";
   if($("cp_title").scrollIntoView) $("cp_title").scrollIntoView({block:"start"});
 }
