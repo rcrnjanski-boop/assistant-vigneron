@@ -246,14 +246,11 @@ footer p{margin:0 0 var(--s2)}
   </div>
 
   <div class="cusec" id="cs-donnees" hidden>
+
     <div class="card">
-      <h3 style="margin-top:0">Synchronisation Google Drive</h3>
-      <p class="note">Garde les mêmes données sur ton téléphone et ton ordinateur. Elles sont écrites dans un dossier caché de ton propre Drive, que seule cette appli peut lire : elles ne passent par aucun autre serveur. Tant que tu n'actives pas la synchro, rien n'est envoyé. À chaque nouvelle session, une fenêtre Google s'ouvre : appuie sur le bouton ci-dessous.</p>
-      <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button><button type="button" class="btn ghost" id="gd_off" hidden>Se déconnecter de Drive</button></div>
-      <p class="note" id="gd_acct" hidden></p>
-      <p class="note" id="gd_last"></p>
-      <p class="note" id="gd_detail"></p>
-      <p class="note" id="gd_msg" aria-live="polite"></p>
+      <h3 style="margin-top:0">Exporter le cahier de traitements</h3>
+      <p class="note">Un fichier lisible dans Excel ou Google Sheets, une ligne par traitement. Il ne sert pas à restaurer l'appli : pour cela, utilise la sauvegarde dans l'onglet Données. Le registre phytosanitaire est juste en dessous.</p>
+      <div class="actions"><button type="button" class="btn" id="bk_csv">Exporter le cahier pour Excel (CSV)</button></div>
     </div>
 
     <details class="card fold" id="rg_card">
@@ -280,26 +277,6 @@ footer p{margin:0 0 var(--s2)}
       <p id="ct_msg" class="note" aria-live="polite"></p>
     </details>
 
-    <details class="card fold">
-      <summary>Sauvegarde et restauration</summary>
-      <p class="note">Tes données sont stockées dans ce navigateur. Elles peuvent disparaître si tu vides les données du site ou si tu changes d'appareil : exporte régulièrement, et surtout après chaque saisie importante.</p>
-      <div class="actions">
-        <button type="button" class="btn" id="bk_export">Exporter ma sauvegarde</button>
-        <button type="button" class="btn ghost" id="bk_copy">Copier le texte</button>
-      </div>
-      <p class="note" style="margin-top:var(--s3)">La sauvegarde ci-dessus sert à restaurer l'appli, elle n'est pas lisible dans Excel. Pour ouvrir ton cahier dans Excel ou Google Sheets, ou le garder ailleurs, utilise l'export Excel :</p>
-      <div class="actions"><button type="button" class="btn" id="bk_csv">Exporter le cahier pour Excel (CSV)</button></div>
-      <label for="bk_text" style="margin-top:var(--s4)">Texte de sauvegarde<span class="hint">Pour restaurer : colle ici le texte d'une sauvegarde, ou choisis un fichier ci-dessous.</span></label>
-      <textarea id="bk_text" spellcheck="false"></textarea>
-      <div class="grid" style="margin-top:var(--s3)">
-        <div><label for="bk_file">Fichier de sauvegarde</label><input type="file" id="bk_file" accept=".json,application/json"></div>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn ghost" id="bk_import">Restaurer depuis le texte</button>
-        <button type="button" class="btn danger" id="bk_confirm" hidden>Confirmer : remplacer mes données</button>
-      </div>
-      <p id="bk_msg" class="note" aria-live="polite"></p>
-    </details>
   </div>
 </section>
 
@@ -415,13 +392,49 @@ footer p{margin:0 0 var(--s2)}
   <div class="cvsec" id="cv-donnees" hidden>
     <div class="card">
       <h3 style="margin-top:0">Exporter la cuverie</h3>
-      <p class="note">Un fichier lisible dans Excel ou Google Sheets, une ligne par opération. Tes saisies restent dans ce navigateur : la sauvegarde complète (cuverie incluse) et la synchronisation Google Drive sont dans l'onglet Traitements, sous-onglet Données.</p>
+      <p class="note">Un fichier lisible dans Excel ou Google Sheets, une ligne par opération. Tes saisies restent dans ce navigateur : la sauvegarde complète (cuverie incluse) et la synchronisation Google Drive sont dans l'onglet Données.</p>
       <div class="actions"><button type="button" class="btn" id="cv_csv">Exporter la cuverie (CSV)</button></div>
       <p id="cv_csvmsg" class="note" aria-live="polite"></p>
     </div>
   </div>
 </section>
 
+
+<!-- DONNÉES (synchro et sauvegarde, communes à toute l'appli) -->
+<section class="panel" id="p-donnees" aria-labelledby="h-donnees">
+  <div class="card" style="padding-bottom:var(--s4)">
+    <h2 id="h-donnees">Données</h2>
+    <p class="note" style="margin-bottom:0">Ce qui concerne toutes tes données : traitements et cuverie. La synchronisation Google Drive et la sauvegarde couvrent les deux. Les exports Excel restent dans leur onglet : Traitements (sous-onglet Données) et Cuverie (sous-onglet Données).</p>
+  </div>
+  <div class="card">
+      <h3 style="margin-top:0">Synchronisation Google Drive</h3>
+      <p class="note">Garde les mêmes données sur ton téléphone et ton ordinateur. Elles sont écrites dans un dossier caché de ton propre Drive, que seule cette appli peut lire : elles ne passent par aucun autre serveur. Tant que tu n'actives pas la synchro, rien n'est envoyé. À chaque nouvelle session, une fenêtre Google s'ouvre : appuie sur le bouton ci-dessous.</p>
+      <div class="actions"><button type="button" class="btn" id="gd_btn">Activer la synchronisation Google Drive</button><button type="button" class="btn ghost" id="gd_off" hidden>Se déconnecter de Drive</button></div>
+      <p class="note" id="gd_acct" hidden></p>
+      <p class="note" id="gd_last"></p>
+      <p class="note" id="gd_detail"></p>
+      <p class="note" id="gd_msg" aria-live="polite"></p>
+    </div>
+
+    <details class="card fold">
+      <summary>Sauvegarde et restauration</summary>
+      <p class="note">Tes données sont stockées dans ce navigateur. Elles peuvent disparaître si tu vides les données du site ou si tu changes d'appareil : exporte régulièrement, et surtout après chaque saisie importante.</p>
+      <div class="actions">
+        <button type="button" class="btn" id="bk_export">Exporter ma sauvegarde</button>
+        <button type="button" class="btn ghost" id="bk_copy">Copier le texte</button>
+      </div>
+      <label for="bk_text" style="margin-top:var(--s4)">Texte de sauvegarde<span class="hint">Pour restaurer : colle ici le texte d'une sauvegarde, ou choisis un fichier ci-dessous.</span></label>
+      <textarea id="bk_text" spellcheck="false"></textarea>
+      <div class="grid" style="margin-top:var(--s3)">
+        <div><label for="bk_file">Fichier de sauvegarde</label><input type="file" id="bk_file" accept=".json,application/json"></div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="bk_import">Restaurer depuis le texte</button>
+        <button type="button" class="btn danger" id="bk_confirm" hidden>Confirmer : remplacer mes données</button>
+      </div>
+      <p id="bk_msg" class="note" aria-live="polite"></p>
+    </details>
+</section>
 
 <!-- OUTILS -->
 <section class="panel" id="p-outils" aria-label="Outils de calcul">
@@ -571,7 +584,7 @@ footer p{margin:0 0 var(--s2)}
 
 <footer>
   <p>Aide au calcul, sans recommandation de traitement ni garantie : vérifie toujours auprès de ton certificateur. Tes données restent sur ton appareil, ou dans ton propre Drive si tu actives la synchro.</p>
-  <p>Version 1.6 (cuverie en brouillon), décembre 2026. <a href="confidentialite.html">Confidentialité</a> &middot; <a href="conditions.html">Conditions d'utilisation</a></p>
+  <p>Version 1.7 (cuverie en brouillon), décembre 2026. <a href="confidentialite.html">Confidentialité</a> &middot; <a href="conditions.html">Conditions d'utilisation</a></p>
 </footer>
 
 <script>
@@ -1123,7 +1136,7 @@ var SOURCES = [
 ];
 
 var TABS = [
-  ["cuivre","Traitements"],["cuverie","Cuverie (brouillon)"],["outils","Outils de calcul"],["limites","Limites et sources"]
+  ["cuivre","Traitements"],["cuverie","Cuverie (brouillon)"],["donnees","Données"],["outils","Outils de calcul"],["limites","Limites et sources"]
 ];
 var TOOLS = ["sulfitage","acid","assemblage","mout","collage","croix"];
 var LABELS = {bio:"Bio UE", demeter:"Demeter", biodyvin:"Biodyvin"};
@@ -1176,7 +1189,7 @@ function route(){
   if(id === "outils"){ tool = tool || store.get("chai_tool"); openTool(tool); }
   document.querySelectorAll(".panel").forEach(function(p){ p.classList.toggle("on", p.id === "p-"+id); });
   document.querySelectorAll("#tabs a").forEach(function(a){
-    if(a.dataset.t === id) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+    if(a.dataset.t === id){ a.setAttribute("aria-current","page"); if(a.scrollIntoView) { try { a.scrollIntoView({inline:"center", block:"nearest"}); } catch(e){} } } else a.removeAttribute("aria-current");
   });
 }
 function openTool(k){
@@ -2046,7 +2059,7 @@ function renderChip(){
 }
 function onChip(){
   if(store.get("chai_gd") !== "1"){
-    location.hash = "#cuivre"; setCuTab("donnees"); renderCuivre();
+    location.hash = "#donnees"; route();
     var b = $("gd_btn"); if(b){ if(b.scrollIntoView) b.scrollIntoView({block:"center"}); b.focus(); }
     return;
   }
