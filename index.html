@@ -193,9 +193,13 @@ footer p{margin:0 0 var(--s2)}
         <div><label for="ca_type">Type de traitement</label><select id="ca_type"><option value="cuivre">Cuivre</option><option value="soufre">Soufre</option><option value="biodynamie">Biodynamie (préparation, tisane)</option><option value="autre">Autre</option></select></div>
       </div>
       <div class="grid" style="margin-top:var(--s4)">
-        <div><label for="ca_prod" id="ca_prodlab">Spécialité<span class="hint">Nom du produit, pour mémoire</span></label><input type="text" id="ca_prod" placeholder="Nom du produit"></div>
+        <div><label for="ca_prod" id="ca_prodlab">Spécialité<span class="hint">Nom du produit : des suggestions e-Phy apparaissent en tapant</span></label><input type="text" id="ca_prod" placeholder="Nom du produit" list="ca_prodlist" autocomplete="off"><datalist id="ca_prodlist"></datalist></div>
         <div><label for="ca_dose">Dose par hectare<span class="hint">Celle que tu as épandue</span></label><input type="text" inputmode="decimal" id="ca_dose"></div>
         <div><label for="ca_unit">Unité</label><select id="ca_unit"><option value="kg/ha">kg/ha</option><option value="L/ha">L/ha</option><option value="g/ha">g/ha</option></select></div>
+      </div>
+      <div id="ca_ephybox" style="margin-top:var(--s3)">
+        <div class="check" style="min-height:36px"><label style="margin:0;display:flex;align-items:center;font-weight:400;font-size:14px"><input type="checkbox" id="ca_ephyall"> Proposer aussi les produits sans la mention bio d'e-Phy</label></div>
+        <div id="ca_ephy" class="note" aria-live="polite"></div>
       </div>
       <div class="grid" style="margin-top:var(--s4)" id="ca_ammbox">
         <div><label for="ca_amm">N° d'autorisation (AMM)<span class="hint">7 chiffres, sur l'étiquette ou sur E-Phy. Repris tout seul pour un produit déjà saisi.</span></label><input type="text" inputmode="numeric" id="ca_amm" maxlength="7" autocomplete="off"></div>
@@ -1116,6 +1120,21 @@ function fmtQ(v, u){
   if(u === "L" && v < 1) return fmt(v*1000, 0)+" mL";
   return fmt(v, v < 10 ? 2 : 1)+" "+u;
 }
+/* e-Phy (Anses) : recherche d'un produit dans l'extrait vigne et texte d'un usage */
+function ephyNorm(s){ return String(s||"").trim().toLowerCase().replace(/\s+/g, " "); }
+function ephyFind(items, name){
+  var k = ephyNorm(name); if(!k) return null;
+  for(var i = 0; i < (items||[]).length; i++){ if(ephyNorm(items[i].n) === k) return items[i]; }
+  return null;
+}
+function ephyUsage(u){
+  var parts = [];
+  if(u[1] != null) parts.push("dose retenue "+String(u[1]).replace(".", ",")+" "+(u[2] || ""));
+  if(u[3] != null) parts.push(u[3]+" application"+(u[3] > 1 ? "s" : "")+" au plus");
+  if(u[4] != null) parts.push("délai avant récolte "+u[4]+" j");
+  if(u[5] != null) parts.push("intervalle d'au moins "+u[5]+" j");
+  return (u[0] || "Usage")+" : "+(parts.length ? parts.join(", ") : "pas de limite chiffrée dans e-Phy");
+}
 /* ===== END CALC ===== */
 
 var SOURCES = [
@@ -1132,6 +1151,7 @@ var SOURCES = [
   {t:"Arrêté du 24 décembre 2025 relatif à la tenue des registres d'utilisation des produits phytopharmaceutiques (annexes I et II), consulté le 7 décembre 2026", u:"https://aida.ineris.fr/reglementation/arrete-241225-relatif-a-tenue-registres-dutilisation-produits-phytopharmaceutiques"},
   {t:"Ministère de l'Agriculture, registre d'utilisation des produits phytopharmaceutiques au format électronique (page du 25 septembre 2026)", u:"https://agriculture.gouv.fr/le-registre-dutilisation-des-produits-phytopharmaceutiques-au-format-electronique"},
   {t:"Guide du viticulteur en Bourgogne, le registre phytosanitaire (page sans date de mise à jour, consultée le 7 décembre 2026)", u:"https://www.guide-viticulteur.com/ma-production/utilisation-de-produits-phytosanitaires-vos-obligations-nos-conseils/le-registre"},
+  {t:"Anses, catalogue e-Phy des produits phytopharmaceutiques, données ouvertes sur data.gouv.fr (Licence Ouverte), extrait vigne des données du 9 décembre 2026 : non opposables, seules les décisions publiées par l'Anses font foi", u:"https://www.data.gouv.fr/datasets/575e9fac88ee38072a640390"},
   {t:"INAO, liste des intrants œnologiques bio 2026", u:"https://www.inao.gouv.fr/sites/default/files/2026-07/Liste%20des%20intrats%20Oeno%20UAB_2026.pdf"}
 ];
 
@@ -1551,6 +1571,7 @@ function editParcelle(p){
 }
 function resetApplForm(){
   ["ca_gha","ca_dose","ca_note","ca_prod","ca_amm","ca_tn"].forEach(function(i){ $(i).value = ""; });
+  $("ca_ephy").textContent = "";
   $("ca_strict").checked = false; $("ca_par").disabled = false; $("ca_parbox").hidden = false; $("ca_parone").hidden = true;
   CA_EDIT = null; $("ca_title").textContent = "Saisir un traitement"; $("ca_add").textContent = "Enregistrer le traitement"; $("ca_cancel").hidden = true;
   renderParChecks();
@@ -1584,16 +1605,72 @@ function editApplication(p, e){
   $("ca_prod").value = e.produit || ""; $("ca_dose").value = e.dose ? String(e.dose).replace(".", ",") : ""; if(e.unite) $("ca_unit").value = e.unite;
   $("ca_amm").value = e.amm || ""; $("ca_tn").value = ""; $("ca_gha").value = (e.type || "cuivre") === "cuivre" ? String(Math.round(e.gha*10)/10).replace(".", ",") : "";
   $("ca_strict").checked = !!e.strict; $("ca_note").value = e.note || "";
+  ephyShow(false);
   $("ca_title").textContent = "Modifier un traitement"; $("ca_add").textContent = "Enregistrer les modifications"; $("ca_cancel").hidden = false; $("ca_msg").textContent = "";
   calcBouillie();
   if($("ca_title").scrollIntoView) $("ca_title").scrollIntoView({block:"start"});
+}
+/* Suggestions e-Phy : extrait des produits utilisables sur vigne (données ouvertes Anses), chargé depuis data/ephy-vigne.json */
+var EPHY = null, EPHY_AUTO = "", EPHY_TN = false;
+function ephyFill(){
+  var dl = $("ca_prodlist"); if(!dl) return;
+  dl.innerHTML = "";
+  if(!EPHY) return;
+  var all = $("ca_ephyall").checked;
+  EPHY.p.forEach(function(it){
+    if(!all && !it.b) return;
+    var o = document.createElement("option");
+    o.value = it.n; o.label = "AMM "+it.a+" · "+it.s.slice(0, 60);
+    dl.appendChild(o);
+  });
+}
+function ephyLoad(){
+  try { var c = store.get("chai_ephy"); if(c){ var o = JSON.parse(c); if(o && o.p && o.p.length) EPHY = o; } } catch(e){}
+  ephyFill();
+  if(typeof fetch !== "function") return;
+  fetch("data/ephy-vigne.json", {cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error("http"); return r.text(); }).then(function(t){
+    var o = JSON.parse(t);
+    if(o && o.p && o.p.length){ EPHY = o; store.set("chai_ephy", t); }
+  }).catch(function(){}).then(function(){ ephyFill(); ephyShow(false); });
+}
+function ephyDate(d){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? m[3]+"/"+m[2]+"/"+m[1] : (d || ""); }
+function ephyShow(pick){
+  var box = $("ca_ephy"), v = $("ca_prod").value;
+  box.textContent = "";
+  if(!EPHY || $("ca_type").value === "biodynamie" || !v.trim()) return;
+  var it = ephyFind(EPHY.p, v);
+  if(!it){ if(pick === "change") box.textContent = "Produit absent de la liste e-Phy pour la vigne (ou retiré) : le n° d'AMM est à saisir à la main."; return; }
+  function line(t, cls){ var p = document.createElement("p"); p.style.margin = "6px 0 0"; if(cls) p.className = cls; p.textContent = t; box.appendChild(p); return p; }
+  line("e-Phy (données du "+ephyDate(EPHY.date)+") : "+it.n+", AMM "+it.a+", "+it.s+".");
+  if(!it.b) line("e-Phy ne donne pas à ce produit la mention « utilisable en agriculture biologique ». À vérifier avant emploi.", "warnbox");
+  if(it.cu) line("Teneur en cuivre métal reprise d'e-Phy : "+String(it.cu).replace(".", ",")+" "+it.cuu+".");
+  else if(it.cuivre) line("La teneur e-Phy est exprimée en composé, pas en cuivre métal : saisis la teneur en cuivre métal de l'étiquette.", "warnbox");
+  var d = document.createElement("details"); d.style.marginTop = "6px";
+  var sm = document.createElement("summary"); sm.style.cursor = "pointer"; sm.textContent = "Conditions d'emploi e-Phy sur vigne ("+it.u.length+")"; d.appendChild(sm);
+  var ul = document.createElement("ul"); ul.style.margin = "6px 0 0"; ul.style.paddingLeft = "20px";
+  it.u.forEach(function(u){ var li = document.createElement("li"); li.textContent = ephyUsage(u); ul.appendChild(li); });
+  d.appendChild(ul); box.appendChild(d);
+  line("Données non opposables : seules les décisions publiées par l'Anses font foi. Vérifie l'étiquette.", "note");
+  if(pick !== true) return;
+  $("ca_amm").value = it.a; EPHY_AUTO = it.a;
+  var t = $("ca_type").value, subs = it.s.toLowerCase();
+  if(t !== "biodynamie"){
+    var nt = it.cuivre ? "cuivre" : (/^(soufre|sulphur)\b/.test(subs) && subs.indexOf("|") < 0 ? "soufre" : t);
+    if(nt !== t){ $("ca_type").value = nt; onTypeChange(); }
+  }
+  var u0 = it.cu ? (it.cuu === "g/L" ? "L/ha" : "kg/ha") : (it.u[0] && ["kg/ha","L/ha","g/ha"].indexOf(it.u[0][2]) >= 0 ? it.u[0][2] : "");
+  if(u0) $("ca_unit").value = u0;
+  if(it.cu && $("ca_type").value === "cuivre"){ $("ca_tn").value = String(it.cu).replace(".", ","); EPHY_TN = true; calcDose(); }
+  else if(EPHY_TN){ $("ca_tn").value = ""; $("ca_gha").value = ""; EPHY_TN = false; }
 }
 function onTypeChange(){
   var cu = ($("ca_type").value === "cuivre");
   $("ca_cubox").hidden = !cu;
   $("ca_ammbox").hidden = ($("ca_type").value === "biodynamie");
   var bio = ($("ca_type").value === "biodynamie");
-  $("ca_prodlab").innerHTML = bio ? 'Préparation ou tisane<span class="hint">500, 501, ortie, prêle...</span>' : 'Spécialité<span class="hint">Nom du produit, pour mémoire</span>';
+  if(bio) $("ca_prod").removeAttribute("list"); else $("ca_prod").setAttribute("list", "ca_prodlist");
+  $("ca_ephybox").hidden = bio; if(bio) $("ca_ephy").textContent = "";
+  $("ca_prodlab").innerHTML = bio ? 'Préparation ou tisane<span class="hint">500, 501, ortie, prêle...</span>' : 'Spécialité<span class="hint">Nom du produit : des suggestions e-Phy apparaissent en tapant</span>';
   $("ca_notelab").innerHTML = 'Remarque<span class="hint">'+(bio ? 'Facultatif : dilution, durée de dynamisation, volume d\'eau...' : 'Facultatif : volume de bouillie, météo...')+'</span>';
 }
 function addTotal(){
@@ -2163,7 +2240,7 @@ function gdAuto(){
 }
 
 function init(){
-  buildTabs(); buildAssemblage(); buildYears(); loadData(); loadCave();
+  buildTabs(); buildAssemblage(); buildYears(); loadData(); loadCave(); ephyLoad();
   $("ca_date").value = todayISO(); $("cv_date").value = todayISO();
   var map = {sulfitage:calcSulf, acid:calcAcid, assemblage:calcAss, croix:calcCroix, mout:calcMout, collage:calcCollage};
   Object.keys(map).forEach(function(k){
@@ -2222,7 +2299,15 @@ function init(){
   $("rg_csv").addEventListener("click", function(){ doRegistre("csv"); });
   $("cp_cancel").addEventListener("click", function(){ resetParForm(); $("cp_msg").textContent = ""; });
   $("ca_cancel").addEventListener("click", function(){ resetApplForm(); $("ca_msg").textContent = ""; });
-  $("ca_prod").addEventListener("change", function(){ if(!$("ca_amm").value.trim()){ var a = ammFromProduct(DATA.parcelles, $("ca_prod").value); if(a) $("ca_amm").value = a; } });
+  $("ca_prod").addEventListener("input", function(){
+    var hit = ephyFind(EPHY && EPHY.p, $("ca_prod").value);
+    if(!hit && EPHY_AUTO && $("ca_amm").value === EPHY_AUTO){ $("ca_amm").value = ""; }
+    if(!hit) EPHY_AUTO = "";
+    ephyShow(hit ? true : false);
+  });
+  $("ca_ephyall").addEventListener("change", ephyFill);
+  $("ca_tn").addEventListener("input", function(){ EPHY_TN = false; });
+  $("ca_prod").addEventListener("change", function(){ ephyShow(ephyFind(EPHY && EPHY.p, $("ca_prod").value) ? "match" : "change"); if(!$("ca_amm").value.trim()){ var a = ammFromProduct(DATA.parcelles, $("ca_prod").value); if(a) $("ca_amm").value = a; } });
   $("bk_import").addEventListener("click", function(){ prepImport($("bk_text").value); });
   $("bk_file").addEventListener("change", onFile);
   $("bk_confirm").addEventListener("click", confirmImport);
