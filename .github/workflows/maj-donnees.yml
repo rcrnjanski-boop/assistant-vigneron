@@ -1,0 +1,67 @@
+name: Mise à jour des données (e-Phy) et veille ministère
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # chaque lundi vers 6 h 17 (heure de Paris en hiver)
+  workflow_dispatch:       # lancement manuel possible depuis l'onglet Actions
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+
+concurrency:
+  group: maj-donnees
+  cancel-in-progress: false
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: e-Phy, extrait vigne
+        id: ephy
+        run: python3 tools/maj_ephy.py
+
+      - name: Veille de la page du ministère
+        id: veille
+        continue-on-error: true
+        run: python3 tools/veille_ministere.py
+
+      - name: Alerte si la page du ministère a changé
+        if: hashFiles('tools/alerte.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Page du ministère sur le registre : changement détecté" --body-file tools/alerte.md
+          rm -f tools/alerte.md
+
+      - name: Alerte si la veille a échoué
+        if: steps.veille.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Veille du ministère : la page n'a pas pu être lue" --body "Le workflow n'a pas pu lire la page du ministère (blocage du site ou page modifiée). Voir le journal de l'exécution dans l'onglet Actions."
+
+      - name: Commit des données
+        id: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ephy-vigne.json data/veille-ministere.json
+          if git diff --cached --quiet; then
+            echo "Rien à valider"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Mise à jour automatique des données (e-Phy, veille ministère)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Reconstruire la page GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
