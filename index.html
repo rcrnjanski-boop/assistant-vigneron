@@ -265,7 +265,7 @@ footer p{margin:0 0 var(--s2)}
 
     <details class="card fold" id="rg_card">
       <summary>Registre phytosanitaire (préparation)</summary>
-      <p class="note">Prépare un fichier avec les colonnes et les intitulés du modèle officiel du ministère (notice du 22 septembre 2026, arrêté du 24 décembre 2025), obligatoire au format numérique à partir du 1er janvier 2027. C'est une aide à la saisie, pas un registre officiel : contrôle le fichier avant de l'utiliser. Le CSV suit le format officiel (point décimal) : pour l'ouvrir dans Excel, préfère l'export Excel.</p>
+      <p class="note">Prépare un fichier avec les colonnes et les intitulés du modèle officiel du ministère (notice du 22 septembre 2026, arrêté du 24 décembre 2025), obligatoire au format numérique à partir du 1er janvier 2027. Les produits d'une même parcelle et d'une même date sont considérés comme passés ensemble (même idIntervention). C'est une aide à la saisie, pas un registre officiel : contrôle le fichier avant de l'utiliser. Le CSV suit le format officiel (point décimal) : pour l'ouvrir dans Excel, préfère l'export Excel.</p>
       <div class="grid"><div><label for="rg_siret">SIRET de l'exploitation<span class="hint">14 chiffres, repris dans chaque ligne, synchronisé avec Drive si activé</span></label><input type="text" inputmode="numeric" id="rg_siret" maxlength="20" autocomplete="off"></div></div>
       <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="rg_other"> Inclure aussi biodynamie et autres traitements (cuivre et soufre par défaut)</label></div>
       <div class="actions">
@@ -1038,8 +1038,8 @@ function buildRegistre(parcelles, withOther, siret){
       if(miss.length) probs.push({parcelle:p.nom, date:e.date, produit:e.produit||"", manque:miss}); else complete++;
       var dd = String(e.date).split("-").reverse().join("/"), dv = "", du = e.unite || "";
       if(Number(e.dose) > 0){ dv = Number(e.dose); if(du === "g/ha"){ dv = dv / 1000; du = "kg/ha"; } dv = regNum(dv, 4); }
-      var idt = String(e.id || "");
-      rows.push({d:e.date, p:p.nom, cells:[idt, idt, sir, "", e.produit||"", e.amm||"", dd, "", "", "",
+      var idt = String(e.id || ""), idi = "I" + String(p.id || "") + String(e.date).replace(/\D/g, "");
+      rows.push({d:e.date, p:p.nom, cells:[idt, idi, sir, "", e.produit||"", e.amm||"", dd, "", "", "",
         dv, du, "", "", "", "", Number(p.ha) > 0 ? regNum(p.ha, 2) : "", Number(p.ha) > 0 ? "ha" : "", regPad(p.ilot, 4), regPad(p.parc, 3), regPad(p.insee, 5),
         "", "VITVI", "", "Oui", e.note||"", p.nom, TYPE_LAB[ty]||"Autre"]});
     });
