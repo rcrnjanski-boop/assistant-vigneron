@@ -92,6 +92,12 @@ main{max-width:880px;margin:0 auto;padding:var(--s5) var(--s4) var(--s7)}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:var(--s5);margin-bottom:var(--s4)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--s4)}
 label{display:block;font-size:14px;font-weight:600;margin-bottom:var(--s1)}
+.sugwrap{position:relative}
+.sug{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(46,38,32,.14);max-height:250px;overflow:auto;margin-top:4px}
+.sug button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 14px;min-height:48px;font:inherit;color:var(--ink);cursor:pointer}
+.sug button:last-child{border-bottom:0}
+.sug .s1{font-weight:600;font-size:15px}
+.sug .s2{display:block;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hint{display:block;font-size:13px;color:var(--ink2);font-weight:400;margin-top:2px}
 input[type=text],input[type=date],select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid #cdbfae;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
 textarea{min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
@@ -193,7 +199,7 @@ footer p{margin:0 0 var(--s2)}
         <div><label for="ca_type">Type de traitement</label><select id="ca_type"><option value="cuivre">Cuivre</option><option value="soufre">Soufre</option><option value="biodynamie">Biodynamie (préparation, tisane)</option><option value="autre">Autre</option></select></div>
       </div>
       <div class="grid" style="margin-top:var(--s4)">
-        <div><label for="ca_prod" id="ca_prodlab">Spécialité<span class="hint">Nom du produit : des suggestions e-Phy apparaissent en tapant</span></label><input type="text" id="ca_prod" placeholder="Nom du produit" list="ca_prodlist" autocomplete="off"><datalist id="ca_prodlist"></datalist></div>
+        <div class="sugwrap"><label for="ca_prod" id="ca_prodlab">Spécialité<span class="hint">Nom du produit : les suggestions e-Phy apparaissent en tapant</span></label><input type="text" id="ca_prod" placeholder="Nom du produit" autocomplete="off"><div class="sug" id="ca_sug" hidden role="listbox"></div></div>
         <div><label for="ca_dose">Dose par hectare<span class="hint">Celle que tu as épandue</span></label><input type="text" inputmode="decimal" id="ca_dose"></div>
         <div><label for="ca_unit">Unité</label><select id="ca_unit"><option value="kg/ha">kg/ha</option><option value="L/ha">L/ha</option><option value="g/ha">g/ha</option></select></div>
       </div>
@@ -1612,18 +1618,39 @@ function editApplication(p, e){
 }
 /* Suggestions e-Phy : extrait des produits utilisables sur vigne (données ouvertes Anses), chargé depuis data/ephy-vigne.json */
 var EPHY = null, EPHY_AUTO = "", EPHY_TN = false;
-function ephyFill(){
-  var dl = $("ca_prodlist"); if(!dl) return;
-  dl.innerHTML = "";
-  if(!EPHY) return;
-  var all = $("ca_ephyall").checked;
+var SUG_SKIP = false;
+function sugHide(){ var d = $("ca_sug"); if(d){ d.hidden = true; d.innerHTML = ""; } }
+function sugRender(){
+  var d = $("ca_sug"); if(!d) return;
+  var q = ephyNorm($("ca_prod").value);
+  if(!EPHY || $("ca_type").value === "biodynamie" || q.length < 2 || SUG_SKIP){ sugHide(); return; }
+  var all = $("ca_ephyall").checked, first = [], rest = [];
   EPHY.p.forEach(function(it){
     if(!all && !it.b) return;
-    var o = document.createElement("option");
-    o.value = it.n; o.label = "AMM "+it.a+" · "+it.s.slice(0, 60);
-    dl.appendChild(o);
+    var n = ephyNorm(it.n);
+    if(n.indexOf(q) === 0) first.push(it);
+    else if(n.indexOf(q) > 0 || ephyNorm(it.s).indexOf(q) >= 0) rest.push(it);
   });
+  var list = first.concat(rest).slice(0, 8);
+  d.innerHTML = "";
+  if(!list.length || (list.length === 1 && ephyNorm(list[0].n) === q)){ d.hidden = true; return; }
+  list.forEach(function(it){
+    var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "option");
+    var a1 = document.createElement("span"); a1.className = "s1"; a1.textContent = it.n;
+    var a2 = document.createElement("span"); a2.className = "s2"; a2.textContent = "AMM "+it.a+" · "+it.s;
+    b.appendChild(a1); b.appendChild(a2);
+    b.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+    b.addEventListener("click", function(){
+      SUG_SKIP = true; $("ca_prod").value = it.n;
+      $("ca_prod").dispatchEvent(new Event("input", {bubbles:true})); $("ca_prod").dispatchEvent(new Event("change", {bubbles:true}));
+      SUG_SKIP = false; sugHide();
+    });
+    d.appendChild(b);
+  });
+  d.hidden = false;
+  if(d.scrollIntoView) d.scrollIntoView({block:"nearest"});
 }
+function ephyFill(){ sugRender(); }
 function ephyLoad(){
   try { var c = store.get("chai_ephy"); if(c){ var o = JSON.parse(c); if(o && o.p && o.p.length) EPHY = o; } } catch(e){}
   ephyFill();
@@ -1668,9 +1695,9 @@ function onTypeChange(){
   $("ca_cubox").hidden = !cu;
   $("ca_ammbox").hidden = ($("ca_type").value === "biodynamie");
   var bio = ($("ca_type").value === "biodynamie");
-  if(bio) $("ca_prod").removeAttribute("list"); else $("ca_prod").setAttribute("list", "ca_prodlist");
+  if(bio) sugHide();
   $("ca_ephybox").hidden = bio; if(bio) $("ca_ephy").textContent = "";
-  $("ca_prodlab").innerHTML = bio ? 'Préparation ou tisane<span class="hint">500, 501, ortie, prêle...</span>' : 'Spécialité<span class="hint">Nom du produit : des suggestions e-Phy apparaissent en tapant</span>';
+  $("ca_prodlab").innerHTML = bio ? 'Préparation ou tisane<span class="hint">500, 501, ortie, prêle...</span>' : 'Spécialité<span class="hint">Nom du produit : les suggestions e-Phy apparaissent en tapant</span>';
   $("ca_notelab").innerHTML = 'Remarque<span class="hint">'+(bio ? 'Facultatif : dilution, durée de dynamisation, volume d\'eau...' : 'Facultatif : volume de bouillie, météo...')+'</span>';
 }
 function addTotal(){
@@ -2304,7 +2331,10 @@ function init(){
     if(!hit && EPHY_AUTO && $("ca_amm").value === EPHY_AUTO){ $("ca_amm").value = ""; }
     if(!hit) EPHY_AUTO = "";
     ephyShow(hit ? true : false);
+    sugRender();
   });
+  $("ca_prod").addEventListener("blur", function(){ setTimeout(sugHide, 150); });
+  $("ca_prod").addEventListener("keydown", function(ev){ if(ev.key === "Escape") sugHide(); });
   $("ca_ephyall").addEventListener("change", ephyFill);
   $("ca_tn").addEventListener("input", function(){ EPHY_TN = false; });
   $("ca_prod").addEventListener("change", function(){ ephyShow(ephyFind(EPHY && EPHY.p, $("ca_prod").value) ? "match" : "change"); if(!$("ca_amm").value.trim()){ var a = ammFromProduct(DATA.parcelles, $("ca_prod").value); if(a) $("ca_amm").value = a; } });
