@@ -265,7 +265,8 @@ footer p{margin:0 0 var(--s2)}
 
     <details class="card fold" id="rg_card">
       <summary>Registre phytosanitaire (préparation)</summary>
-      <p class="note">Prépare un fichier avec les colonnes du registre d'utilisation des produits phytopharmaceutiques (arrêté du 24 décembre 2025, annexe II), obligatoire au format numérique à partir du 1er janvier 2027. C'est une aide à la saisie, pas un registre officiel : contrôle le fichier avant de l'utiliser. Les colonnes SIRET restent vides, à compléter dans le fichier. Les colonnes seront recalées sur le modèle officiel quand le ministère le publiera.</p>
+      <p class="note">Prépare un fichier avec les colonnes et les intitulés du modèle officiel du ministère (notice du 22 septembre 2026, arrêté du 24 décembre 2025), obligatoire au format numérique à partir du 1er janvier 2027. C'est une aide à la saisie, pas un registre officiel : contrôle le fichier avant de l'utiliser. Le CSV suit le format officiel (point décimal) : pour l'ouvrir dans Excel, préfère l'export Excel.</p>
+      <div class="grid"><div><label for="rg_siret">SIRET de l'exploitation<span class="hint">14 chiffres, gardé sur cet appareil, repris dans chaque ligne</span></label><input type="text" inputmode="numeric" id="rg_siret" maxlength="20" autocomplete="off"></div></div>
       <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="rg_other"> Inclure aussi biodynamie et autres traitements (cuivre et soufre par défaut)</label></div>
       <div class="actions">
         <button type="button" class="btn ghost" id="rg_check">Vérifier les données</button>
@@ -1014,12 +1015,15 @@ function buildCaveCsv(cave){
   });
   return "﻿" + ["Date","Opération","Contenant","Cuvée","Appellation","Millésime","Détail","Remarque"].join(";") + "\r\n" + rows.join("\r\n") + (rows.length ? "\r\n" : "");
 }
-/* Registre phytosanitaire : lignes préparées d'après l'annexe II de l'arrêté du 24 décembre 2025 (traitement de surfaces) */
-var REG_HEAD = ["SIRET détenteur","SIRET bénéficiaire","Produit","Numéro d'autorisation","Date d'utilisation","Horaire de début","Horaire de fin","Délai de rentrée anticipée",
-  "Dose utilisée","Unité de la dose","Cible","Mode d'application","Numéro d'îlot","Numéro de parcelle","Code commune Insee","Surface traitée","Unité de surface",
-  "Dénomination de la culture","Stade phénologique (BBCH)","Conduite biologique","Parcelle (nom)","Type de traitement"];
-function buildRegistre(parcelles, withOther){
-  var rows = [], probs = [], noLoc = {}, complete = 0;
+/* Registre phytosanitaire : colonnes et intitulés du modèle officiel (notice du ministère du 22 septembre 2026, traitement de surfaces) */
+var REG_HEAD = ["idTraitement","idIntervention","siretApplicateur","siretBeneficiaire","nomProduit","numeroAMMProduit","dateIntervention","heureDebut","heureFin","delaiRentree",
+  "doseProduitValeur","doseProduitUnite","volumeDeBouillie","uniteBouillie","usageCible","modeApplication","surfaceTraitee","surfaceUnite","numIlot","numParcelle","codeCommuneInsee",
+  "coordonneesGps","cultureOepp","codeBbch","modeDeConduite","commentaire","Parcelle (hors modèle)","Type de traitement (hors modèle)"];
+function regNum(v, dec){ var k = Math.pow(10, dec); return Math.round(Number(v) * k) / k; }
+function regPad(v, n){ v = String(v||"").trim(); return /^\d+$/.test(v) && v.length < n ? ("0000000000" + v).slice(-n) : v; }
+function regSiret(v){ var d = String(v||"").replace(/\s/g, ""); return /^\d{14}$/.test(d) ? d : ""; }
+function buildRegistre(parcelles, withOther, siret){
+  var rows = [], probs = [], noLoc = {}, complete = 0, sir = regSiret(siret);
   (parcelles||[]).forEach(function(p){
     (p.applis||[]).forEach(function(e){
       var ty = e.type || "cuivre";
@@ -1032,18 +1036,20 @@ function buildRegistre(parcelles, withOther){
       if(!String(e.produit||"").trim()) miss.push("nom du produit");
       if(!(p.ilot && p.parc && /^\d{5}$/.test(String(p.insee||"")))) noLoc[p.id] = p.nom;
       if(miss.length) probs.push({parcelle:p.nom, date:e.date, produit:e.produit||"", manque:miss}); else complete++;
-      var dd = String(e.date).split("-").reverse().join("/");
-      rows.push({d:e.date, p:p.nom, cells:["","",e.produit||"",e.amm||"",dd,"","","",
-        Number(e.dose) > 0 ? Number(e.dose) : "", e.unite||"","","",p.ilot||"",p.parc||"",p.insee||"",
-        Number(p.ha) > 0 ? Number(p.ha) : "", Number(p.ha) > 0 ? "ha" : "","Vigne","","oui",p.nom,TYPE_LAB[ty]||"Autre"]});
+      var dd = String(e.date).split("-").reverse().join("/"), dv = "", du = e.unite || "";
+      if(Number(e.dose) > 0){ dv = Number(e.dose); if(du === "g/ha"){ dv = dv / 1000; du = "kg/ha"; } dv = regNum(dv, 4); }
+      var idt = String(e.id || "");
+      rows.push({d:e.date, p:p.nom, cells:[idt, idt, sir, "", e.produit||"", e.amm||"", dd, "", "", "",
+        dv, du, "", "", "", "", Number(p.ha) > 0 ? regNum(p.ha, 2) : "", Number(p.ha) > 0 ? "ha" : "", regPad(p.ilot, 4), regPad(p.parc, 3), regPad(p.insee, 5),
+        "", "VITVI", "", "Oui", e.note||"", p.nom, TYPE_LAB[ty]||"Autre"]});
     });
   });
   rows.sort(function(a,b){ return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.p < b.p ? -1 : (a.p > b.p ? 1 : 0))); });
-  return {head:REG_HEAD, rows:rows.map(function(r){ return r.cells; }), probs:probs, complete:complete, total:rows.length, noLoc:Object.keys(noLoc).map(function(k){ return noLoc[k]; })};
+  return {head:REG_HEAD, rows:rows.map(function(r){ return r.cells; }), probs:probs, complete:complete, total:rows.length, noSiret:!sir, noLoc:Object.keys(noLoc).map(function(k){ return noLoc[k]; })};
 }
 function registreCsv(reg){
   var lines = [reg.head.map(csvText).join(";")];
-  reg.rows.forEach(function(r){ lines.push(r.map(function(v){ return typeof v === "number" ? csvNum(v) : csvText(v); }).join(";")); });
+  reg.rows.forEach(function(r){ lines.push(r.map(function(v){ return typeof v === "number" ? String(v) : csvText(v); }).join(";")); });
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
 /* Écriture d'un classeur .xlsx minimal (archive ZIP sans compression, chaînes en ligne) */
@@ -1155,6 +1161,7 @@ var SOURCES = [
   {t:"Chantal Bonder, Analyses et décisions en œnologie : guide pratique du laboratoire et de la cave (Lavoisier, Tec &amp; Doc), annexes 10-1 (correction du réfractomètre) et 10-3 (correction du mustimètre)", u:""},
   {t:"OIV, table de conversion des moûts (densité, sucres, alcool probable)", u:"https://www.oiv.int/node/1967"},
   {t:"Arrêté du 24 décembre 2025 relatif à la tenue des registres d'utilisation des produits phytopharmaceutiques (annexes I et II), consulté le 7 décembre 2026", u:"https://aida.ineris.fr/reglementation/arrete-241225-relatif-a-tenue-registres-dutilisation-produits-phytopharmaceutiques"},
+  {t:"Ministère de l'Agriculture, notice du registre électronique (22 septembre 2026) et annexe des champs, publiées sur la page ci-dessous, consultées le 10 décembre 2026", u:"https://agriculture.gouv.fr/le-registre-dutilisation-des-produits-phytopharmaceutiques-au-format-electronique"},
   {t:"Ministère de l'Agriculture, registre d'utilisation des produits phytopharmaceutiques au format électronique (page du 25 septembre 2026)", u:"https://agriculture.gouv.fr/le-registre-dutilisation-des-produits-phytopharmaceutiques-au-format-electronique"},
   {t:"Guide du viticulteur en Bourgogne, le registre phytosanitaire (page sans date de mise à jour, consultée le 7 décembre 2026)", u:"https://www.guide-viticulteur.com/ma-production/utilisation-de-produits-phytosanitaires-vos-obligations-nos-conseils/le-registre"},
   {t:"Anses, catalogue e-Phy des produits phytopharmaceutiques, données ouvertes sur data.gouv.fr (Licence Ouverte), extrait vigne des données du 9 décembre 2026 : non opposables, seules les décisions publiées par l'Anses font foi", u:"https://www.data.gouv.fr/datasets/575e9fac88ee38072a640390"},
@@ -1745,7 +1752,8 @@ function dlFile(name, data, type){
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
 }
 function regRun(){
-  var reg = buildRegistre(DATA.parcelles, $("rg_other").checked), o = $("rg_out");
+  var sv = $("rg_siret").value.trim(); try { store.set("chai_siret", sv); } catch(e){}
+  var reg = buildRegistre(DATA.parcelles, $("rg_other").checked, sv), o = $("rg_out");
   if(!reg.total){ o.innerHTML = '<p class="note" style="margin-top:var(--s3)">Aucune ligne à exporter : saisis des traitements de cuivre ou de soufre (onglet Saisir).</p>'; return reg; }
   var h = '<p style="margin:var(--s3) 0 var(--s2)"><strong>'+reg.total+' ligne'+(reg.total > 1 ? 's' : '')+'</strong> dans le registre : '+reg.complete+' complète'+(reg.complete > 1 ? 's' : '')+', '+reg.probs.length+' avec un manque.</p>';
   if(reg.probs.length){
@@ -1754,6 +1762,7 @@ function regRun(){
     if(reg.probs.length > 12) h += '<li>et '+(reg.probs.length - 12)+' autre'+(reg.probs.length - 12 > 1 ? 's' : '')+'</li>';
     h += '</ul><p class="note">Corrige une ligne avec son bouton Modifier (onglet Résumé), une parcelle avec Modifier dans l\'onglet Parcelles.</p>';
   }
+  if(reg.noSiret) h += '<p class="note">SIRET absent ou invalide (14 chiffres attendus) : renseigne-le ci-dessus, il est obligatoire dans le registre.</p>';
   if(reg.noLoc.length) h += '<p class="note">Localisation absente pour : '+esc(reg.noLoc.join(", "))+'. Elle est obligatoire dans le registre, facultative ici pour l\'instant : complète-la dans l\'onglet Parcelles.</p>';
   o.innerHTML = h;
   return reg;
@@ -1763,7 +1772,7 @@ function doRegistre(kind){
   try {
     if(kind === "xlsx") dlFile("registre-phyto-"+todayISO()+".xlsx", xlsxBuild("Registre", reg.head, reg.rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     else dlFile("registre-phyto-"+todayISO()+".csv", registreCsv(reg), "text/csv;charset=utf-8");
-    $("rg_out").insertAdjacentHTML("beforeend", '<p class="note">Fichier généré. Complète les colonnes SIRET et contrôle les valeurs avant tout usage officiel.</p>');
+    $("rg_out").insertAdjacentHTML("beforeend", '<p class="note">Fichier généré. Contrôle les valeurs avant tout usage officiel.</p>');
   } catch(e){ $("rg_out").insertAdjacentHTML("beforeend", '<p class="note">Export impossible sur cet appareil.</p>'); }
 }
 function doCsv(){
@@ -2268,6 +2277,7 @@ function gdAuto(){
 
 function init(){
   buildTabs(); buildAssemblage(); buildYears(); loadData(); loadCave(); ephyLoad();
+  try { $("rg_siret").value = store.get("chai_siret") || ""; $("rg_siret").addEventListener("change", function(){ store.set("chai_siret", $("rg_siret").value.trim()); }); } catch(e){}
   $("ca_date").value = todayISO(); $("cv_date").value = todayISO();
   var map = {sulfitage:calcSulf, acid:calcAcid, assemblage:calcAss, croix:calcCroix, mout:calcMout, collage:calcCollage};
   Object.keys(map).forEach(function(k){
