@@ -266,7 +266,7 @@ footer p{margin:0 0 var(--s2)}
     <details class="card fold" id="rg_card">
       <summary>Registre phytosanitaire (préparation)</summary>
       <p class="note">Prépare un fichier avec les colonnes et les intitulés du modèle officiel du ministère (notice du 22 septembre 2026, arrêté du 24 décembre 2025), obligatoire au format numérique à partir du 1er janvier 2027. C'est une aide à la saisie, pas un registre officiel : contrôle le fichier avant de l'utiliser. Le CSV suit le format officiel (point décimal) : pour l'ouvrir dans Excel, préfère l'export Excel.</p>
-      <div class="grid"><div><label for="rg_siret">SIRET de l'exploitation<span class="hint">14 chiffres, gardé sur cet appareil, repris dans chaque ligne</span></label><input type="text" inputmode="numeric" id="rg_siret" maxlength="20" autocomplete="off"></div></div>
+      <div class="grid"><div><label for="rg_siret">SIRET de l'exploitation<span class="hint">14 chiffres, repris dans chaque ligne, synchronisé avec Drive si activé</span></label><input type="text" inputmode="numeric" id="rg_siret" maxlength="20" autocomplete="off"></div></div>
       <div class="check"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="rg_other"> Inclure aussi biodynamie et autres traitements (cuivre et soufre par défaut)</label></div>
       <div class="actions">
         <button type="button" class="btn ghost" id="rg_check">Vérifier les données</button>
@@ -1752,7 +1752,7 @@ function dlFile(name, data, type){
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
 }
 function regRun(){
-  var sv = $("rg_siret").value.trim(); try { store.set("chai_siret", sv); } catch(e){}
+  var sv = $("rg_siret").value.trim(); try { siretSet(sv); } catch(e){}
   var reg = buildRegistre(DATA.parcelles, $("rg_other").checked, sv), o = $("rg_out");
   if(!reg.total){ o.innerHTML = '<p class="note" style="margin-top:var(--s3)">Aucune ligne à exporter : saisis des traitements de cuivre ou de soufre (onglet Saisir).</p>'; return reg; }
   var h = '<p style="margin:var(--s3) 0 var(--s2)"><strong>'+reg.total+' ligne'+(reg.total > 1 ? 's' : '')+'</strong> dans le registre : '+reg.complete+' complète'+(reg.complete > 1 ? 's' : '')+', '+reg.probs.length+' avec un manque.</p>';
@@ -2125,7 +2125,22 @@ function gdApi(url, opts, token){
     return r;
   });
 }
-function parseTrait(o){ var c = cleanImport(o); return c ? {parcelles:c, tomb:cleanTomb(o.tomb)} : {parcelles:[], tomb:[]}; }
+/* SIRET de l'exploitation : une valeur avec sa date de modification, la plus récente l'emporte entre appareils */
+function siretGet(){ return {v:store.get("chai_siret") || "", maj:store.get("chai_siretmaj") || ""}; }
+function siretSet(v){
+  v = String(v||"").trim().slice(0, 20);
+  if(v === (store.get("chai_siret") || "")) return;
+  store.set("chai_siret", v); store.set("chai_siretmaj", new Date().toISOString()); store.set("chai_dirty", "1");
+  if(typeof gdAuto === "function") gdAuto();
+  if(typeof renderChip === "function" && document.getElementById("syncchip")) renderChip();
+}
+function siretPick(list){
+  var cur = siretGet(), best = cur;
+  (list||[]).forEach(function(x){ if(x && typeof x.maj === "string" && x.maj > best.maj && typeof x.v === "string" && x.v.length <= 20) best = x; });
+  if(best !== cur){ store.set("chai_siret", best.v); store.set("chai_siretmaj", best.maj); var f = document.getElementById("rg_siret"); if(f) f.value = best.v; }
+  return siretGet();
+}
+function parseTrait(o){ var c = cleanImport(o); var r = c ? {parcelles:c, tomb:cleanTomb(o.tomb)} : {parcelles:[], tomb:[]}; r.siret = (o && typeof o.siret === "string") ? {v:o.siret, maj:String(o.siretMaj || "")} : null; return r; }
 function gdRemote(token, name, parse){
   /* Lit TOUTES les copies du fichier (si deux appareils en ont créé chacun une, elles sont fusionnées) : id = la plus récente, extra = les autres */
   var q = encodeURIComponent("name='"+name+"'");
@@ -2220,9 +2235,10 @@ function gdSync(){
     return gdRemote(token, GD_FILE, parseTrait).then(function(rem){
       var m = mergeData({parcelles:DATA.parcelles, tomb:DATA.tomb}, rem.data || {parcelles:[], tomb:[]});
       (rem.extra || []).forEach(function(x){ m = mergeData(m, x.data || {parcelles:[], tomb:[]}); });
+      var sr = siretPick([rem.data && rem.data.siret].concat((rem.extra || []).map(function(x){ return x.data && x.data.siret; })));
       GD.info.tr = {files:(rem.id ? 1 : 0) + (rem.extra || []).length, n:m.parcelles.length};
       DATA.parcelles = m.parcelles; DATA.tomb = m.tomb; saveData(true);
-      return gdUpload(token, rem.id, {app:"outils-de-chai", version:2, maj:new Date().toISOString(), parcelles:m.parcelles, tomb:m.tomb}, GD_FILE).then(function(){ return gdClean(token, rem.extra); });
+      return gdUpload(token, rem.id, {app:"outils-de-chai", version:2, maj:new Date().toISOString(), parcelles:m.parcelles, tomb:m.tomb, siret:sr.v, siretMaj:sr.maj}, GD_FILE).then(function(){ return gdClean(token, rem.extra); });
     }).then(function(){
       /* Cuverie : fichier à part, créé seulement si elle sert, pour ne jamais toucher au fichier des traitements */
       return gdRemote(token, GD_FILE_CAVE, cleanCave).then(function(rc){
@@ -2277,7 +2293,7 @@ function gdAuto(){
 
 function init(){
   buildTabs(); buildAssemblage(); buildYears(); loadData(); loadCave(); ephyLoad();
-  try { $("rg_siret").value = store.get("chai_siret") || ""; $("rg_siret").addEventListener("change", function(){ store.set("chai_siret", $("rg_siret").value.trim()); }); } catch(e){}
+  try { $("rg_siret").value = store.get("chai_siret") || ""; $("rg_siret").addEventListener("change", function(){ siretSet($("rg_siret").value); }); } catch(e){}
   $("ca_date").value = todayISO(); $("cv_date").value = todayISO();
   var map = {sulfitage:calcSulf, acid:calcAcid, assemblage:calcAss, croix:calcCroix, mout:calcMout, collage:calcCollage};
   Object.keys(map).forEach(function(k){
