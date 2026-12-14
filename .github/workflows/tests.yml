@@ -1,0 +1,23 @@
+name: Tests des calculs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:       # lancement manuel possible depuis l'onglet Actions
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Syntaxe des fichiers JS
+        run: for f in js/*.js; do node --check "$f"; done
+      - name: Tests des fonctions de calcul (js/calc.js)
+        run: node --test
