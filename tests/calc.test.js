@@ -201,7 +201,7 @@ test("registre phytosanitaire : modèle officiel à 26 colonnes", () => {
   assert.equal(l1[col("dateIntervention")], "10/05/2026");
   const soufre = l1[col("nomProduit")] === "Thiovit" ? l1 : l2;
   assert.equal(soufre[col("doseProduitValeur")], 5); assert.equal(soufre[col("doseProduitUnite")], "kg/ha", "g/ha converti en kg/ha");
-  assert.equal(l1[col("surfaceTraitee")], 1.25); assert.equal(l1[col("surfaceUnite")], "ha");
+  assert.equal(l1[col("surfaceTraitee")], 1.26); assert.equal(l1[col("surfaceUnite")], "ha");
   assert.equal(l1[col("numIlot")], "0012"); assert.equal(l1[col("numParcelle")], "007"); assert.equal(l1[col("codeCommuneInsee")], "69163");
   assert.equal(l1[col("cultureOepp")], "VITVI"); assert.equal(l1[col("modeDeConduite")], "Oui");
   assert.deepEqual(r.noLoc, ["Sans loc"]);
@@ -211,12 +211,16 @@ test("registre phytosanitaire : modèle officiel à 26 colonnes", () => {
   assert.equal(buildRegistre(parcelles, false, "123").noSiret, true);
   const csv = registreCsv(r);
   assert.ok(csv.startsWith("﻿idTraitement;idIntervention;"));
-  assert.ok(csv.includes(";1.25;ha;"), "point décimal dans le CSV officiel");
+  assert.ok(csv.includes(";1.26;ha;"), "point décimal dans le CSV officiel");
 });
 
-test("registre : arrondi des valeurs en 5 (1,255 ha doit donner 1,26)", {todo: "arrondi flottant de regNum, à corriger"}, () => {
+test("registre : arrondi des valeurs en 5 (1,255 ha donne 1,26)", () => {
   assert.equal(regNum(1.255, 2), 1.26);
   assert.equal(regNum(0.12345, 4), 0.1235);
+  assert.equal(regNum(2.675, 2), 2.68);
+  assert.equal(regNum(1.2549, 2), 1.25);
+  assert.equal(regNum(5, 4), 5);
+  assert.equal(regNum("0,5", 2), NaN, "les nombres arrivent déjà convertis");
 });
 
 test("xlsx : archive ZIP valide", () => {

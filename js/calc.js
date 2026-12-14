@@ -419,7 +419,7 @@ function buildCaveCsv(cave){
 var REG_HEAD = ["idTraitement","idIntervention","siretApplicateur","siretBeneficiaire","nomProduit","numeroAMMProduit","dateIntervention","heureDebut","heureFin","delaiRentree",
   "doseProduitValeur","doseProduitUnite","volumeDeBouillie","uniteBouillie","usageCible","modeApplication","surfaceTraitee","surfaceUnite","numIlot","numParcelle","codeCommuneInsee",
   "coordonneesGps","cultureOepp","codeBbch","modeDeConduite","commentaire","Parcelle (hors modèle)","Type de traitement (hors modèle)"];
-function regNum(v, dec){ var k = Math.pow(10, dec); return Math.round(Number(v) * k) / k; }
+function regNum(v, dec){ var k = Math.pow(10, dec); return Math.round(Number((Number(v) * k).toPrecision(12))) / k; } // toPrecision : 1,255 x 100 vaut 125,4999... en flottant, arrondi à 126 comme attendu
 function regPad(v, n){ v = String(v||"").trim(); return /^\d+$/.test(v) && v.length < n ? ("0000000000" + v).slice(-n) : v; }
 function regSiret(v){ var d = String(v||"").replace(/\s/g, ""); return /^\d{14}$/.test(d) ? d : ""; }
 function buildRegistre(parcelles, withOther, siret){
